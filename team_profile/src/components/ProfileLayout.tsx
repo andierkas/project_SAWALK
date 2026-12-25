@@ -17,6 +17,10 @@ export default function ProfileLayout() {
             <div className="value" id="teamName">-</div>
           </div>
           <div className="info-item">
+            <div className="label">Капитан</div>
+            <div className="value" id="teamCaptain">-</div>
+          </div>
+          <div className="info-item">
             <div className="label">Участников</div>
             <div className="value" id="teamMembersCount">-</div>
           </div>
@@ -30,27 +34,6 @@ export default function ProfileLayout() {
 
       <section className="card">
         <h2>Ответы на загадки</h2>
-        <div className="loading" id="submissionsLoading">Загрузка...</div>
-        <div className="error-state" id="submissionsError" hidden>
-          Не удалось загрузить ответы.
-          <button className="btn-retry" id="retryBtn">Повторить</button>
-        </div>
-        <div className="table-wrapper">
-          <table className="submissions-table" id="submissionsTable" hidden>
-            <thead>
-              <tr>
-                <th>Загадка</th>
-                <th>Статус</th>
-                <th>Отправлено</th>
-                <th>Действие</th>
-              </tr>
-            </thead>
-            <tbody id="submissionsBody"></tbody>
-          </table>
-        </div>
-        <div className="empty-state" id="submissionsEmpty" hidden>
-          Вы ещё не отправили ни одного ответа.
-        </div>
       </section>
 
       <dialog id="answerModal" className="answer-modal">

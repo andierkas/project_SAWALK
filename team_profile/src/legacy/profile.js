@@ -28,9 +28,17 @@ const el = (id) => document.getElementById(id);
 function renderTeamInfo(team) {
   const nameEl = el("teamName");
   const countEl = el("teamMembersCount");
+  const captainEl = el("teamCaptain");
+
   if (nameEl) nameEl.textContent = team?.name || "-";
+
   const members = Array.isArray(team?.members) ? team.members : [];
   if (countEl) countEl.textContent = String(members.length);
+
+  if (captainEl) {
+    const captain = members.find((m) => m.role === "captain");
+    captainEl.textContent = captain ? captain.fullName : "-";
+  }
 }
 
 function renderMembers(members) {
@@ -58,12 +66,7 @@ function renderMembers(members) {
     name.className = "member-name";
     name.textContent = member.fullName || "Без имени";
 
-    const role = document.createElement("div");
-    role.className = "member-role";
-    role.textContent = ROLE_LABELS[member.role] || "Участник";
-
     nameWrap.appendChild(name);
-    nameWrap.appendChild(role);
 
     left.appendChild(avatar);
     left.appendChild(nameWrap);
@@ -71,10 +74,19 @@ function renderMembers(members) {
     const right = document.createElement("div");
     right.className = "member-card__right";
 
-    [
+    const rows = [
+      { label: "Роль", value: ROLE_LABELS[member.role] || "Участник" },
       { label: "Вуз", value: member.university },
-      { label: "Группа", value: member.group }
-    ].forEach(({ label, value }) => {
+      { label: "Группа", value: member.group },
+    ];
+
+    rows.forEach(({ label, value }, index) => {
+      if (index > 0) {
+        const divider = document.createElement("div");
+        divider.className = "member-card__divider";
+        right.appendChild(divider);
+      }
+
       const row = document.createElement("div");
       row.className = "member-card__row";
 
@@ -232,11 +244,7 @@ function setupLogout() {
   const btn = el("logoutBtn");
   if (!btn) return;
   btn.addEventListener("click", () => {
-    if (USE_MOCK) {
-      console.info("[profile] logout в мок-режиме отключён");
-      return;
-    }
-    clearToken();
+    localStorage.removeItem("token");
     window.location.href = "/login";
   });
 }
