@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>САВОК — Загадки</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <main>
@@ -11,23 +12,29 @@
         <p>Выберите категорию загадок:</p>
 
         <nav aria-label="Категории загадок">
-            <ul>
+            <ul class="category-list">
                 <li>
-                    <a href="regular.html">Обычные загадки</a>
-                    — 18 загадок
+                    <a href="regular.html">
+                        <strong>Обычные загадки</strong>
+                        <span>18 загадок →</span>
+                    </a>
                 </li>
                 <li>
-                    <a href="partner.html">Партнёрские загадки</a>
-                    — 2 загадки
+                    <a href="partner.html">
+                        <strong>Партнёрские загадки</strong>
+                        <span>2 загадки →</span>
+                    </a>
                 </li>
                 <li>
-                    <a href="graffiti.html">Граффити</a>
-                    — 5 загадок
+                    <a href="graffiti.html">
+                        <strong>Граффити</strong>
+                        <span>5 граффити →</span>
+                    </a>
                 </li>
             </ul>
         </nav>
 
-        <a href="bereal.html">Бирил</a>
+        <a class="bereal-link" href="bereal.html">Бирил</a>
     </main>
 </body>
 </html>
