@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Загадка — САВОК</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="riddles-data.js" defer></script>
+    <script src="riddle.js" defer></script>
+</head>
+<body>
+    <main>
+        <a id="back-link" href="index.html">← Все категории</a>
+
+        <div id="riddle-content">
+            <h1 id="riddle-title"></h1>
+            <p>
+                Статус:
+                <span class="status status--not-sent">Не отправлено</span>
+            </p>
+            <p>Для ответа на загадку нужно отправить текст и фотографию.</p>
+
+            <section>
+                <h2>Условие загадки</h2>
+                <p id="riddle-text"></p>
+                <img id="riddle-image" alt="" hidden>
+            </section>
+
+            <button type="button" disabled>Отправить ответ</button>
+            <p>Форма отправки ответа пока недоступна</p>
+        </div>
+
+        <p id="riddle-error" hidden>Загадка не найдена.</p>
+        <a class="bereal-link" href="bereal.html">Бирил</a>
+    </main>
+</body>
+</html>

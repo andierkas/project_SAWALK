@@ -318,3 +318,18 @@ main {
         border-width: 2px;
     }
 }
+
+.status--not-sent {
+    color: var(--ink-soft);
+    background-color: var(--white);
+}
+
+.status--sent {
+    color: var(--ink);
+    background-color: var(--lilac-mid);
+}
+
+.status--checked {
+    color: var(--ink);
+    background-color: var(--lime);
+}
