@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход команды</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <section class="card" id="loginCard">
+        <h2>Вход команды</h2>
+        <form id="loginForm">
+            <p>
+                Логин:<br>
+                <input type="text" name="login" autocomplete="username" required>
+            </p>
+            <p>
+                Пароль:<br>
+                <input type="password" name="password" autocomplete="current-password" required>
+            </p>
+            <p class="form-error" id="loginError" hidden></p>
+            <p><button type="submit" class="btn-submit">Войти</button></p>
+        </form>
+        <p class="form-note">Логин и пароль выдаёт организатор после проверки заявки.</p>
+    </section>
+
+    <section class="card" id="teamCard" hidden>
+        <h2 id="teamTitle">Команда</h2>
+        <p><span class="status status--checked">Верифицирована</span></p>
+        <div class="team-info" id="teamInfo"></div>
+        <h4 class="modal-subhead">Состав</h4>
+        <ul class="member-list" id="teamMembers"></ul>
+        <p><button type="button" class="btn-retry" id="logoutBtn">Выйти</button></p>
+    </section>
+
+</div>
+
+<script>
+    const loginCard = document.getElementById("loginCard");
+    const loginForm = document.getElementById("loginForm");
+    const loginError = document.getElementById("loginError");
+    const teamCard = document.getElementById("teamCard");
+    const ROLES = ["Капитан", "Участник 2", "Участник 3", "Участник 4", "Участник 5", "Участник 6"];
+
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
+    }
+
+    function renderTeam(team) {
+        document.getElementById("teamTitle").textContent = team.team_name;
+
+        const info = document.getElementById("teamInfo");
+        info.innerHTML = "";
+        [["Логин", team.login], ["Капитан", team.player_1], ["Группа", team.group_1],
+         ["ТГ капитана", team.tg_cap], ["ВК капитана", team.vk_cap], ["Верифицирована", team.verified_at]]
+            .forEach(([label, value]) => {
+                const item = el("div", "info-item");
+                item.appendChild(el("div", "label", label));
+                item.appendChild(el("div", "value", value || "—"));
+                info.appendChild(item);
+            });
+
+        const list = document.getElementById("teamMembers");
+        list.innerHTML = "";
+        for (let i = 1; i <= 6; i++) {
+            const name = team["player_" + i];
+            if (!name) continue;
+            const li = el("li", "member-card");
+            const left = el("div", "member-card__left");
+            left.appendChild(el("span", "avatar", String(i)));
+            const wrap = el("div", "member-card__name-wrap");
+            wrap.appendChild(el("span", "member-name", name));
+            wrap.appendChild(el("span", "member-role", ROLES[i - 1]));
+            left.appendChild(wrap);
+            const right = el("div", "member-card__right");
+            const row = el("div", "member-card__row");
+            row.appendChild(el("span", "member-card__label", "Группа"));
+            row.appendChild(el("span", "member-card__value", team["group_" + i] || "—"));
+            right.appendChild(row);
+            li.append(left, right);
+            list.appendChild(li);
+        }
+
+        loginCard.hidden = true;
+        teamCard.hidden = false;
+    }
+
+    loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        loginError.hidden = true;
+        const data = Object.fromEntries(new FormData(loginForm));
+        try {
+            const response = await fetch("/api/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            if (!response.ok || !result.ok) throw new Error(result.error || "Ошибка входа");
+            loginForm.reset();
+            renderTeam(result.team);
+        } catch (error) {
+            loginError.textContent = error.message;
+            loginError.hidden = false;
+        }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+        await fetch("/api/logout", { method: "POST" });
+        teamCard.hidden = true;
+        loginCard.hidden = false;
+    });
+
+    fetch("/api/me")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => { if (data && data.team) renderTeam(data.team); })
+        .catch(() => {});
+</script>
+
+</body>
+</html>

@@ -1,143 +1,447 @@
 const express = require("express");
 const path = require("path");
+const crypto = require("crypto");
 const Database = require("better-sqlite3");
+const config = require("./config");
 
 const app = express();
-const PORT = 3000;
+const PORT = config.port || 3000;
 
 const db = new Database(path.join(__dirname, "teams.db"));
 db.pragma("journal_mode = WAL");
 
 db.exec(`
-    CREATE TABLE IF NOT EXISTS teams (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        created_at TEXT DEFAULT (datetime('now', 'localtime')),
-
-        team_name TEXT NOT NULL,
-        player_1 TEXT NOT NULL,
-        group_1 TEXT NOT NULL,
-        tg_cap TEXT NOT NULL,
-        vk_cap TEXT NOT NULL,
-
-        player_2 TEXT NOT NULL,
-        group_2 TEXT NOT NULL,
-
-        player_3 TEXT NOT NULL,
-        group_3 TEXT NOT NULL,
-
-        player_4 TEXT NOT NULL,
-        group_4 TEXT NOT NULL,
-
-        player_5 TEXT,
-        group_5 TEXT,
-
-        player_6 TEXT,
-        group_6 TEXT
-    )
+  CREATE TABLE IF NOT EXISTS teams (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    team_name TEXT NOT NULL,
+    player_1 TEXT NOT NULL,
+    group_1 TEXT NOT NULL,
+    tg_cap TEXT NOT NULL,
+    vk_cap TEXT NOT NULL,
+    player_2 TEXT NOT NULL,
+    group_2 TEXT NOT NULL,
+    player_3 TEXT NOT NULL,
+    group_3 TEXT NOT NULL,
+    player_4 TEXT NOT NULL,
+    group_4 TEXT NOT NULL,
+    player_5 TEXT,
+    group_5 TEXT,
+    player_6 TEXT,
+    group_6 TEXT,
+    status TEXT NOT NULL DEFAULT 'new',
+    login TEXT,
+    password_hash TEXT,
+    verified_at TEXT
+  )
 `);
 
-app.use(express.json());
+// Миграция старой базы: добавляем недостающие колонки
+const existing = db.prepare("PRAGMA table_info(teams)").all().map((c) => c.name);
+const addColumn = (name, ddl) => {
+  if (!existing.includes(name)) db.exec(`ALTER TABLE teams ADD COLUMN ${ddl}`);
+};
+addColumn("status", "status TEXT NOT NULL DEFAULT 'new'");
+addColumn("login", "login TEXT");
+addColumn("password_hash", "password_hash TEXT");
+addColumn("verified_at", "verified_at TEXT");
+
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_teams_login ON teams(login) WHERE login IS NOT NULL");
+
+app.use(express.json({ limit: "64kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-const requiredFields = [
-    "team_name",
-    "player_1",
-    "group_1",
-    "tg_cap",
-    "vk_cap",
-    "player_2",
-    "group_2",
-    "player_3",
-    "group_3",
-    "player_4",
-    "group_4"
+/* ---------------- утилиты ---------------- */
+
+const str = (v) => String(v == null ? "" : v).trim();
+
+const REQUIRED = [
+  "team_name",
+  "player_1", "group_1",
+  "tg_cap", "vk_cap",
+  "player_2", "group_2",
+  "player_3", "group_3",
+  "player_4", "group_4"
 ];
 
+function pickTeam(body) {
+  return {
+    team_name: str(body.team_name),
+    player_1: str(body.player_1),
+    group_1: str(body.group_1),
+    tg_cap: str(body.tg_cap),
+    vk_cap: str(body.vk_cap),
+    player_2: str(body.player_2),
+    group_2: str(body.group_2),
+    player_3: str(body.player_3),
+    group_3: str(body.group_3),
+    player_4: str(body.player_4),
+    group_4: str(body.group_4),
+    player_5: str(body.player_5) || null,
+    group_5: str(body.group_5) || null,
+    player_6: str(body.player_6) || null,
+    group_6: str(body.group_6) || null
+  };
+}
+
+function safeEqual(a, b) {
+  const A = Buffer.from(String(a));
+  const B = Buffer.from(String(b));
+  return A.length === B.length && crypto.timingSafeEqual(A, B);
+}
+
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+
+function generatePassword(length = 12) {
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += ALPHABET[crypto.randomInt(ALPHABET.length)];
+    if (i % 4 === 3 && i < length - 1) out += "-";
+  }
+  return out;
+}
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+function checkPassword(password, stored) {
+  const [salt, hash] = String(stored || "").split(":");
+  if (!salt || !hash) return false;
+  const expected = Buffer.from(hash, "hex");
+  const actual = crypto.scryptSync(password, salt, 64);
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
+const TRANSLIT = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z",
+  и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
+  с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "c", ч: "ch", ш: "sh", щ: "sch",
+  ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya"
+};
+
+function slugify(value) {
+  return String(value || "")
+    .toLowerCase()
+    .split("")
+    .map((ch) => (TRANSLIT[ch] !== undefined ? TRANSLIT[ch] : ch))
+    .join("")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 20);
+}
+
+function makeLogin(team) {
+  const base = slugify(team.team_name) || "team";
+  let login = `${base}-${team.id}`;
+  let n = 1;
+  while (db.prepare("SELECT 1 FROM teams WHERE login = ? AND id <> ?").get(login, team.id)) {
+    login = `${base}-${team.id}-${n++}`;
+  }
+  return login;
+}
+
+function publicTeam(row) {
+  if (!row) return null;
+  const { password_hash, ...rest } = row;
+  return { ...rest, has_password: Boolean(password_hash) };
+}
+
+/* ---------------- сессии ---------------- */
+
+const sessions = new Map();
+const TTL = (config.sessionTtlHours || 12) * 3600 * 1000;
+
+function parseCookies(req) {
+  const out = {};
+  String(req.headers.cookie || "").split(";").forEach((part) => {
+    const i = part.indexOf("=");
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  });
+  return out;
+}
+
+function createSession(data) {
+  const token = crypto.randomBytes(32).toString("hex");
+  sessions.set(token, { ...data, expires: Date.now() + TTL });
+  return token;
+}
+
+function getSession(req, type) {
+  const cookieName = type === "admin" ? "admin_session" : "team_session";
+  const token = parseCookies(req)[cookieName];
+  if (!token) return null;
+  const session = sessions.get(token);
+  if (!session || session.type !== type) return null;
+  if (session.expires < Date.now()) {
+    sessions.delete(token);
+    return null;
+  }
+  return { token, ...session };
+}
+
+function setCookie(res, name, token, maxAgeSeconds) {
+  res.setHeader(
+    "Set-Cookie",
+    `${name}=${token}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${maxAgeSeconds}`
+  );
+}
+
+function dropTeamSessions(teamId) {
+  for (const [token, session] of sessions) {
+    if (session.type === "team" && session.teamId === teamId) sessions.delete(token);
+  }
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [token, session] of sessions) {
+    if (session.expires < now) sessions.delete(token);
+  }
+}, 10 * 60 * 1000).unref();
+
+function requireAdmin(req, res, next) {
+  if (!getSession(req, "admin")) {
+    return res.status(401).json({ ok: false, error: "Требуется вход администратора" });
+  }
+  next();
+}
+
+function requireTeam(req, res, next) {
+  const session = getSession(req, "team");
+  if (!session) return res.status(401).json({ ok: false, error: "Требуется вход команды" });
+  req.teamId = session.teamId;
+  next();
+}
+
+// Защита от перебора паролей
+const attempts = new Map();
+function tooManyAttempts(key, limit = 8, windowMs = 10 * 60 * 1000) {
+  const now = Date.now();
+  const record = attempts.get(key);
+  if (!record || record.resetAt < now) {
+    attempts.set(key, { count: 1, resetAt: now + windowMs });
+    return false;
+  }
+  record.count += 1;
+  return record.count > limit;
+}
+
+/* ---------------- приём заявок (как было) ---------------- */
+
 app.post("/api/teams", (req, res) => {
-    try {
-        const body = req.body || {};
+  try {
+    const body = req.body || {};
+    const missing = REQUIRED.filter((field) => !str(body[field]));
 
-        const missing = requiredFields.filter(field => {
-            const value = String(body[field] || "").trim();
-            return value === "";
-        });
-
-        if (missing.length > 0) {
-            return res.status(400).json({
-                ok: false,
-                error: `Не заполнены обязательные поля: ${missing.join(", ")}`
-            });
-        }
-
-        const team = {
-            team_name: String(body.team_name || "").trim(),
-            player_1: String(body.player_1 || "").trim(),
-            group_1: String(body.group_1 || "").trim(),
-            tg_cap: String(body.tg_cap || "").trim(),
-            vk_cap: String(body.vk_cap || "").trim(),
-
-            player_2: String(body.player_2 || "").trim(),
-            group_2: String(body.group_2 || "").trim(),
-
-            player_3: String(body.player_3 || "").trim(),
-            group_3: String(body.group_3 || "").trim(),
-
-            player_4: String(body.player_4 || "").trim(),
-            group_4: String(body.group_4 || "").trim(),
-
-            player_5: body.player_5 ? String(body.player_5).trim() : null,
-            group_5: body.group_5 ? String(body.group_5).trim() : null,
-
-            player_6: body.player_6 ? String(body.player_6).trim() : null,
-            group_6: body.group_6 ? String(body.group_6).trim() : null
-        };
-
-        const stmt = db.prepare(`
-            INSERT INTO teams (
-                team_name,
-                player_1, group_1, tg_cap, vk_cap,
-                player_2, group_2,
-                player_3, group_3,
-                player_4, group_4,
-                player_5, group_5,
-                player_6, group_6
-            ) VALUES (
-                @team_name,
-                @player_1, @group_1, @tg_cap, @vk_cap,
-                @player_2, @group_2,
-                @player_3, @group_3,
-                @player_4, @group_4,
-                @player_5, @group_5,
-                @player_6, @group_6
-            )
-        `);
-
-        stmt.run(team);
-
-        res.json({ ok: true, message: "Заявка сохранена" });
-
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ ok: false, error: "Ошибка сервера" });
+    if (missing.length) {
+      return res.status(400).json({
+        ok: false,
+        error: `Не заполнены обязательные поля: ${missing.join(", ")}`
+      });
     }
+
+    const team = pickTeam(body);
+
+    db.prepare(`
+      INSERT INTO teams (
+        team_name, player_1, group_1, tg_cap, vk_cap,
+        player_2, group_2, player_3, group_3, player_4, group_4,
+        player_5, group_5, player_6, group_6
+      ) VALUES (
+        @team_name, @player_1, @group_1, @tg_cap, @vk_cap,
+        @player_2, @group_2, @player_3, @group_3, @player_4, @group_4,
+        @player_5, @group_5, @player_6, @group_6
+      )
+    `).run(team);
+
+    res.json({ ok: true, message: "Заявка сохранена" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ ok: false, error: "Ошибка сервера" });
+  }
 });
 
-app.get("/api/teams", (req, res) => {
-    try {
-        const teams = db.prepare(`
-            SELECT *
-            FROM teams
-            ORDER BY id DESC
-        `).all();
+/* ---------------- админка ---------------- */
 
-        res.json(teams);
+app.post("/api/admin/login", (req, res) => {
+  const key = "admin:" + req.ip;
+  if (tooManyAttempts(key)) {
+    return res.status(429).json({ ok: false, error: "Слишком много попыток. Подожди 10 минут." });
+  }
 
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ ok: false, error: "Ошибка сервера" });
-    }
+  const login = str((req.body || {}).login);
+  const password = str((req.body || {}).password);
+
+  if (!safeEqual(login, config.adminLogin) || !safeEqual(password, config.adminPassword)) {
+    return res.status(401).json({ ok: false, error: "Неверный логин или пароль" });
+  }
+
+  attempts.delete(key);
+  const token = createSession({ type: "admin" });
+  setCookie(res, "admin_session", token, Math.floor(TTL / 1000));
+  res.json({ ok: true });
 });
+
+app.post("/api/admin/logout", (req, res) => {
+  const session = getSession(req, "admin");
+  if (session) sessions.delete(session.token);
+  setCookie(res, "admin_session", "", 0);
+  res.json({ ok: true });
+});
+
+app.get("/api/admin/teams", requireAdmin, (req, res) => {
+  try {
+    const rows = db.prepare("SELECT * FROM teams ORDER BY id DESC").all();
+    res.json(rows.map(publicTeam));
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ ok: false, error: "Ошибка сервера" });
+  }
+});
+
+function readTeam(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    res.status(400).json({ ok: false, error: "Некорректный id" });
+    return null;
+  }
+  const team = db.prepare("SELECT * FROM teams WHERE id = ?").get(id);
+  if (!team) {
+    res.status(404).json({ ok: false, error: "Заявка не найдена" });
+    return null;
+  }
+  return team;
+}
+
+// Верификация: выдаём логин и пароль
+app.post("/api/admin/teams/:id/verify", requireAdmin, (req, res) => {
+  try {
+    const team = readTeam(req, res);
+    if (!team) return;
+
+    if (team.status === "verified" && team.login) {
+      return res.json({ ok: true, login: team.login, password: null, already: true });
+    }
+
+    const login = makeLogin(team);
+    const password = generatePassword(12);
+
+    db.prepare(`
+      UPDATE teams
+      SET status = 'verified',
+          login = ?,
+          password_hash = ?,
+          verified_at = datetime('now', 'localtime')
+      WHERE id = ?
+    `).run(login, hashPassword(password), team.id);
+
+    res.json({ ok: true, login, password });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ ok: false, error: "Ошибка сервера" });
+  }
+});
+
+// Новый пароль (старый перестаёт работать)
+app.post("/api/admin/teams/:id/password", requireAdmin, (req, res) => {
+  try {
+    const team = readTeam(req, res);
+    if (!team) return;
+
+    if (team.status !== "verified" || !team.login) {
+      return res.status(400).json({ ok: false, error: "Команда ещё не верифицирована" });
+    }
+
+    const password = generatePassword(12);
+    db.prepare("UPDATE teams SET password_hash = ? WHERE id = ?").run(hashPassword(password), team.id);
+    dropTeamSessions(team.id);
+
+    res.json({ ok: true, login: team.login, password });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ ok: false, error: "Ошибка сервера" });
+  }
+});
+
+// Снять верификацию: доступ отзывается
+app.post("/api/admin/teams/:id/unverify", requireAdmin, (req, res) => {
+  try {
+    const team = readTeam(req, res);
+    if (!team) return;
+
+    db.prepare(`
+      UPDATE teams
+      SET status = 'new', login = NULL, password_hash = NULL, verified_at = NULL
+      WHERE id = ?
+    `).run(team.id);
+
+    dropTeamSessions(team.id);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ ok: false, error: "Ошибка сервера" });
+  }
+});
+
+app.delete("/api/admin/teams/:id", requireAdmin, (req, res) => {
+  try {
+    const team = readTeam(req, res);
+    if (!team) return;
+
+    db.prepare("DELETE FROM teams WHERE id = ?").run(team.id);
+    dropTeamSessions(team.id);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ ok: false, error: "Ошибка сервера" });
+  }
+});
+
+/* ---------------- вход команды ---------------- */
+
+app.post("/api/login", (req, res) => {
+  const key = "team:" + req.ip;
+  if (tooManyAttempts(key, 15)) {
+    return res.status(429).json({ ok: false, error: "Слишком много попыток. Подожди 10 минут." });
+  }
+
+  const login = str((req.body || {}).login).toLowerCase();
+  const password = str((req.body || {}).password);
+
+  const team = db.prepare("SELECT * FROM teams WHERE login = ?").get(login);
+
+  if (!team || team.status !== "verified" || !checkPassword(password, team.password_hash)) {
+    return res.status(401).json({ ok: false, error: "Неверный логин или пароль" });
+  }
+
+  attempts.delete(key);
+  const token = createSession({ type: "team", teamId: team.id });
+  setCookie(res, "team_session", token, Math.floor(TTL / 1000));
+  res.json({ ok: true, team: publicTeam(team) });
+});
+
+app.get("/api/me", requireTeam, (req, res) => {
+  const team = db.prepare("SELECT * FROM teams WHERE id = ?").get(req.teamId);
+  if (!team || team.status !== "verified") {
+    return res.status(401).json({ ok: false, error: "Доступ отозван" });
+  }
+  res.json({ ok: true, team: publicTeam(team) });
+});
+
+app.post("/api/logout", (req, res) => {
+  const session = getSession(req, "team");
+  if (session) sessions.delete(session.token);
+  setCookie(res, "team_session", "", 0);
+  res.json({ ok: true });
+});
+
+app.use("/api", (req, res) => res.status(404).json({ ok: false, error: "Не найдено" }));
 
 app.listen(PORT, () => {
-    console.log(`Сервер запущен: http://localhost:${PORT}`);
+  console.log(`Сервер запущен: http://localhost:${PORT}`);
+  console.log(`Админка: http://localhost:${PORT}/admin.html`);
+  console.log(`Вход команды: http://localhost:${PORT}/login.html`);
 });

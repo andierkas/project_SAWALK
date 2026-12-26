@@ -8,99 +8,420 @@
 </head>
 <body>
 
-    <div class="container">
-        <section class="card">
+<div class="container">
 
-            <h2>Заявки команд</h2>
-
-            <button id="refreshButton" class="btn-retry" type="button">Обновить</button>
-
-            <div class="table-wrapper admin-table">
-                <table class="submissions-table">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Дата</th>
-                            <th>Команда</th>
-                            <th>Капитан</th>
-                            <th>Группа капитана</th>
-                            <th>ТГ капитана</th>
-                            <th>ВК капитана</th>
-                            <th>Участник 2</th>
-                            <th>Участник 3</th>
-                            <th>Участник 4</th>
-                            <th>Участник 5</th>
-                            <th>Участник 6</th>
-                        </tr>
-                    </thead>
-                    <tbody id="teamsBody"></tbody>
-                </table>
-            </div>
-
+    <!-- Вход администратора -->
+    <section class="card" id="loginCard">
+        <h2>Вход администратора</h2>
+        <form id="loginForm">
             <p>
-                <a class="btn-retry" href="/">Вернуться к форме</a>
+                Логин:<br>
+                <input type="text" name="login" autocomplete="username" required>
             </p>
+            <p>
+                Пароль:<br>
+                <input type="password" name="password" autocomplete="current-password" required>
+            </p>
+            <p class="form-error" id="loginError" hidden></p>
+            <p>
+                <button type="submit" class="btn-submit">Войти</button>
+            </p>
+        </form>
+    </section>
 
-        </section>
+    <!-- Панель -->
+    <section class="card" id="panelCard" hidden>
+        <h2>Заявки команд</h2>
+
+        <div class="admin-toolbar">
+            <input type="search" id="searchInput" class="admin-input" placeholder="Команда, капитан, группа, логин…">
+            <select id="statusFilter" class="admin-select">
+                <option value="all">Все</option>
+                <option value="new">Новые</option>
+                <option value="verified">Верифицированные</option>
+            </select>
+            <button type="button" class="btn-retry" id="refreshBtn">Обновить</button>
+            <button type="button" class="btn-retry" id="logoutBtn">Выйти</button>
+        </div>
+
+        <div class="admin-stats">
+            <span class="status status--not-sent">Всего · <b id="statTotal">0</b></span>
+            <span class="status status--sent">Новые · <b id="statNew">0</b></span>
+            <span class="status status--checked">Верифицировано · <b id="statVerified">0</b></span>
+        </div>
+
+        <div class="loading" id="loadingState" hidden>Загружаем заявки…</div>
+        <div class="error-state" id="errorState" hidden></div>
+        <div class="empty-state" id="emptyState" hidden>Пока нет заявок</div>
+
+        <div class="table-wrapper" id="tableWrapper" hidden>
+            <table class="submissions-table">
+                <thead>
+                <tr>
+                    <th>Команда</th>
+                    <th>Капитан</th>
+                    <th>ТГ капитана</th>
+                    <th>Статус</th>
+                    <th>Логин</th>
+                    <th>Действие</th>
+                </tr>
+                </thead>
+                <tbody id="teamsBody"></tbody>
+            </table>
+        </div>
+
+        <p><a class="btn-retry" href="/">Вернуться к форме</a></p>
+    </section>
+</div>
+
+<!-- Карточка заявки -->
+<dialog class="answer-modal" id="teamModal">
+    <div class="answer-modal__header">
+        <h3 id="modalTitle">Команда</h3>
+        <button class="answer-modal__close" id="modalClose" type="button" aria-label="Закрыть">✕</button>
     </div>
+    <div class="answer-modal__body">
+        <p class="modal-meta" id="modalMeta"></p>
+        <div class="team-info" id="modalInfo"></div>
 
-    <script>
-        const teamsBody = document.getElementById("teamsBody");
-        const refreshButton = document.getElementById("refreshButton");
+        <div class="credentials" id="credentials" hidden>
+            <p class="credentials__warning">Пароль показывается один раз. Скопируй и передай капитану.</p>
+            <div class="credentials__row"><span>Логин</span><b id="credLogin"></b></div>
+            <div class="credentials__row"><span>Пароль</span><b id="credPassword"></b></div>
+            <button type="button" class="btn-retry" id="copyBtn">Скопировать</button>
+        </div>
 
-        async function loadTeams() {
-            try {
-                const response = await fetch("/api/teams");
-                const teams = await response.json();
+        <h4 class="modal-subhead">Состав</h4>
+        <ul class="member-list" id="modalMembers"></ul>
+    </div>
+    <div class="answer-modal__footer">
+        <button type="button" class="btn-answer" id="verifyBtn">Верифицировать</button>
+        <button type="button" class="btn-answer" id="passwordBtn" hidden>Новый пароль</button>
+        <button type="button" class="btn-answer" id="unverifyBtn" hidden>Снять верификацию</button>
+        <button type="button" class="btn-danger" id="deleteBtn">Удалить</button>
+    </div>
+</dialog>
 
-                teamsBody.innerHTML = "";
+<script>
+    const loginCard = document.getElementById("loginCard");
+    const loginForm = document.getElementById("loginForm");
+    const loginError = document.getElementById("loginError");
+    const panelCard = document.getElementById("panelCard");
 
-                if (!Array.isArray(teams)) {
-                    return;
-                }
+    const searchInput = document.getElementById("searchInput");
+    const statusFilter = document.getElementById("statusFilter");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
 
-                if (teams.length === 0) {
-                    const row = teamsBody.insertRow();
-                    const cell = row.insertCell();
-                    cell.colSpan = 12;
-                    cell.textContent = "Пока нет заявок";
-                    return;
-                }
+    const loadingState = document.getElementById("loadingState");
+    const errorState = document.getElementById("errorState");
+    const emptyState = document.getElementById("emptyState");
+    const tableWrapper = document.getElementById("tableWrapper");
+    const teamsBody = document.getElementById("teamsBody");
 
-                teams.forEach(team => {
-                    const row = teamsBody.insertRow();
+    const modal = document.getElementById("teamModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalMeta = document.getElementById("modalMeta");
+    const modalInfo = document.getElementById("modalInfo");
+    const modalMembers = document.getElementById("modalMembers");
+    const credentials = document.getElementById("credentials");
+    const credLogin = document.getElementById("credLogin");
+    const credPassword = document.getElementById("credPassword");
+    const copyBtn = document.getElementById("copyBtn");
+    const verifyBtn = document.getElementById("verifyBtn");
+    const passwordBtn = document.getElementById("passwordBtn");
+    const unverifyBtn = document.getElementById("unverifyBtn");
+    const deleteBtn = document.getElementById("deleteBtn");
 
-                    const values = [
-                        team.id,
-                        team.created_at,
-                        team.team_name,
-                        team.player_1,
-                        team.group_1,
-                        team.tg_cap,
-                        team.vk_cap,
-                        team.player_2,
-                        team.player_3,
-                        team.player_4,
-                        team.player_5 || "",
-                        team.player_6 || ""
-                    ];
+    const ROLES = ["Капитан", "Участник 2", "Участник 3", "Участник 4", "Участник 5", "Участник 6"];
 
-                    values.forEach(value => {
-                        const cell = row.insertCell();
-                        cell.textContent = value ?? "";
-                    });
-                });
+    let teams = [];
+    let currentId = null;
+    let busy = false;
 
-            } catch (error) {
-                console.error(error);
-                alert("Не удалось загрузить заявки");
-            }
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = text;
+        return node;
+    }
+
+    async function api(url, options) {
+        const response = await fetch(url, options);
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401 && url !== "/api/admin/login") {
+            showLogin();
+            throw new Error(data.error || "Сессия истекла, войди снова");
+        }
+        if (!response.ok || !data.ok) throw new Error(data.error || "Ошибка запроса");
+        return data;
+    }
+
+    function showLogin() {
+        panelCard.hidden = true;
+        loginCard.hidden = false;
+        if (modal.open) modal.close();
+    }
+
+    function showPanel() {
+        loginCard.hidden = true;
+        panelCard.hidden = false;
+    }
+
+    function setState(name, message) {
+        loadingState.hidden = name !== "loading";
+        errorState.hidden = name !== "error";
+        emptyState.hidden = name !== "empty";
+        tableWrapper.hidden = name !== "table";
+        if (name === "error") errorState.textContent = message || "Ошибка";
+    }
+
+    function filtered() {
+        const q = searchInput.value.trim().toLowerCase();
+        const status = statusFilter.value;
+        return teams.filter((t) => {
+            if (status !== "all" && (t.status || "new") !== status) return false;
+            if (!q) return true;
+            return [t.team_name, t.player_1, t.group_1, t.tg_cap, t.login]
+                .some((v) => String(v || "").toLowerCase().includes(q));
+        });
+    }
+
+    function render() {
+        document.getElementById("statTotal").textContent = teams.length;
+        document.getElementById("statNew").textContent = teams.filter((t) => t.status !== "verified").length;
+        document.getElementById("statVerified").textContent = teams.filter((t) => t.status === "verified").length;
+
+        const list = filtered();
+        if (!list.length) {
+            setState("empty");
+            emptyState.textContent = teams.length ? "Ничего не найдено" : "Пока нет заявок";
+            return;
         }
 
-        refreshButton.addEventListener("click", loadTeams);
+        teamsBody.innerHTML = "";
+        list.forEach((team) => {
+            const tr = document.createElement("tr");
 
-        loadTeams();
-    </script>
+            [team.team_name, team.player_1, team.tg_cap].forEach((value, i) => {
+                const td = document.createElement("td");
+                if (i === 0) td.className = "cell-team";
+                td.textContent = value || "—";
+                tr.appendChild(td);
+            });
+
+            const tdStatus = document.createElement("td");
+            const verified = team.status === "verified";
+            tdStatus.appendChild(el("span", "status " + (verified ? "status--checked" : "status--sent"),
+                verified ? "Верифицирована" : "Новая"));
+            tr.appendChild(tdStatus);
+
+            tr.appendChild(el("td", "cell-login", team.login || "—"));
+
+            const tdAction = document.createElement("td");
+            const btn = el("button", "btn-answer", "Открыть");
+            btn.type = "button";
+            btn.addEventListener("click", () => openModal(team.id));
+            tdAction.appendChild(btn);
+            tr.appendChild(tdAction);
+
+            teamsBody.appendChild(tr);
+        });
+
+        setState("table");
+    }
+
+    async function load() {
+        setState("loading");
+        try {
+            const response = await fetch("/api/admin/teams");
+            if (response.status === 401) { showLogin(); return; }
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Ошибка загрузки");
+            teams = Array.isArray(data) ? data : [];
+            showPanel();
+            render();
+        } catch (error) {
+            showPanel();
+            setState("error", error.message);
+        }
+    }
+
+    function infoItem(label, value) {
+        const item = el("div", "info-item");
+        item.appendChild(el("div", "label", label));
+        item.appendChild(el("div", "value", value || "—"));
+        return item;
+    }
+
+    function memberCard(index, name, group) {
+        const li = el("li", "member-card");
+        const left = el("div", "member-card__left");
+        left.appendChild(el("span", "avatar", String(index)));
+        const wrap = el("div", "member-card__name-wrap");
+        wrap.appendChild(el("span", "member-name", name));
+        wrap.appendChild(el("span", "member-role", ROLES[index - 1]));
+        left.appendChild(wrap);
+
+        const right = el("div", "member-card__right");
+        const row = el("div", "member-card__row");
+        row.appendChild(el("span", "member-card__label", "Группа"));
+        row.appendChild(el("span", "member-card__value", group || "—"));
+        right.appendChild(row);
+
+        li.append(left, right);
+        return li;
+    }
+
+    function syncButtons(team) {
+        const verified = team.status === "verified";
+        verifyBtn.hidden = verified;
+        passwordBtn.hidden = !verified;
+        unverifyBtn.hidden = !verified;
+    }
+
+    function openModal(id) {
+        const team = teams.find((t) => t.id === id);
+        if (!team) return;
+        currentId = id;
+        credentials.hidden = true;
+
+        modalTitle.textContent = team.team_name;
+        modalMeta.textContent = "Заявка №" + team.id + " · " + (team.created_at || "") +
+            (team.verified_at ? " · верифицирована " + team.verified_at : "");
+
+        modalInfo.innerHTML = "";
+        modalInfo.append(
+            infoItem("Капитан", team.player_1),
+            infoItem("Группа", team.group_1),
+            infoItem("ТГ капитана", team.tg_cap),
+            infoItem("ВК капитана", team.vk_cap),
+            infoItem("Логин", team.login),
+            infoItem("Статус", team.status === "verified" ? "Верифицирована" : "Новая")
+        );
+
+        modalMembers.innerHTML = "";
+        for (let i = 1; i <= 6; i++) {
+            const name = team["player_" + i];
+            if (name) modalMembers.appendChild(memberCard(i, name, team["group_" + i]));
+        }
+
+        syncButtons(team);
+        if (!modal.open) modal.showModal();
+    }
+
+    function showCredentials(login, password) {
+        credLogin.textContent = login;
+        credPassword.textContent = password;
+        credentials.hidden = false;
+    }
+
+    async function action(url, options, onSuccess) {
+        if (busy) return;
+        busy = true;
+        try {
+            const data = await api(url, options);
+            await load();
+            const fresh = teams.find((t) => t.id === currentId);
+            if (fresh) {
+                syncButtons(fresh);
+                openModalKeepCredentials(fresh);
+            }
+            if (onSuccess) onSuccess(data);
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            busy = false;
+        }
+    }
+
+    function openModalKeepCredentials(team) {
+        const keep = !credentials.hidden;
+        const login = credLogin.textContent;
+        const password = credPassword.textContent;
+        openModal(team.id);
+        if (keep) {
+            credLogin.textContent = login;
+            credPassword.textContent = password;
+            credentials.hidden = false;
+        }
+    }
+
+    verifyBtn.addEventListener("click", () => {
+        action("/api/admin/teams/" + currentId + "/verify", { method: "POST" }, (data) => {
+            if (data.password) showCredentials(data.login, data.password);
+            else alert("Команда уже верифицирована. Логин: " + data.login + "\nПароль можно только сбросить кнопкой «Новый пароль».");
+        });
+    });
+
+    passwordBtn.addEventListener("click", () => {
+        if (!confirm("Выдать новый пароль? Старый перестанет работать.")) return;
+        action("/api/admin/teams/" + currentId + "/password", { method: "POST" }, (data) => {
+            showCredentials(data.login, data.password);
+        });
+    });
+
+    unverifyBtn.addEventListener("click", () => {
+        if (!confirm("Снять верификацию? Логин и пароль команды будут удалены.")) return;
+        action("/api/admin/teams/" + currentId + "/unverify", { method: "POST" }, () => {
+            credentials.hidden = true;
+        });
+    });
+
+    deleteBtn.addEventListener("click", () => {
+        if (!confirm("Удалить заявку безвозвратно?")) return;
+        const id = currentId;
+        modal.close();
+        api("/api/admin/teams/" + id, { method: "DELETE" })
+            .then(load)
+            .catch((error) => alert(error.message));
+    });
+
+    copyBtn.addEventListener("click", async () => {
+        const text = "Логин: " + credLogin.textContent + "\nПароль: " + credPassword.textContent +
+            "\nВход: " + location.origin + "/login.html";
+        try {
+            await navigator.clipboard.writeText(text);
+            copyBtn.textContent = "Скопировано ✓";
+            setTimeout(() => { copyBtn.textContent = "Скопировать"; }, 1500);
+        } catch (e) {
+            alert(text);
+        }
+    });
+
+    document.getElementById("modalClose").addEventListener("click", () => modal.close());
+    modal.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });
+
+    loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        loginError.hidden = true;
+        const data = Object.fromEntries(new FormData(loginForm));
+        try {
+            await api("/api/admin/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            loginForm.reset();
+            load();
+        } catch (error) {
+            loginError.textContent = error.message;
+            loginError.hidden = false;
+        }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+        await fetch("/api/admin/logout", { method: "POST" });
+        teams = [];
+        showLogin();
+    });
+
+    refreshBtn.addEventListener("click", load);
+    searchInput.addEventListener("input", render);
+    statusFilter.addEventListener("change", render);
+
+    load();
+</script>
 
 </body>
 </html>
