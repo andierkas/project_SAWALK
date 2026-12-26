@@ -7,12 +7,19 @@ export default function App() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-    mountProfile();
+    fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/me`, {
+      credentials: "include"
+    })
+      .then((res) => {
+        if (!res.ok) {
+          navigate("/login");
+          return;
+        }
+        mountProfile();
+      })
+      .catch(() => {
+        navigate("/login");
+      });
   }, [navigate]);
 
   return <ProfileLayout />;

@@ -6,6 +6,14 @@ const config = require("./config");
 
 const app = express();
 const PORT = config.port || 3000;
+const cors = require("cors");
+
+app.use(
+  cors({
+    origin: true,
+    credentials: true
+  })
+);
 
 const db = new Database(path.join(__dirname, "teams.db"));
 db.pragma("journal_mode = WAL");

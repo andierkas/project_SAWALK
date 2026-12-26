@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
-const API_BASE = "http://localhost:3001";
+const API_BASE = `${window.location.protocol}//${window.location.hostname}:3000`;
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [login, setLogin] = useState("");
+  const [login, setLogin] = useState(localStorage.getItem("rememberedLogin") ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(Boolean(localStorage.getItem("rememberedLogin")));
   const [error, setError] = useState("");
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -17,6 +18,7 @@ export default function LoginPage() {
     try {
       const res = await fetch(`${API_BASE}/api/login`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ login, password })
       });
@@ -28,7 +30,12 @@ export default function LoginPage() {
         return;
       }
 
-      localStorage.setItem("token", data.token);
+      if (remember) {
+        localStorage.setItem("rememberedLogin", login);
+      } else {
+        localStorage.removeItem("rememberedLogin");
+      }
+
       navigate("/profile");
     } catch {
       setError("Не удалось подключиться к серверу");
@@ -44,22 +51,25 @@ export default function LoginPage() {
       <section className="card login-card">
         <h2>Вход</h2>
         <form onSubmit={(e) => { void handleSubmit(e); }}>
-          <p>
+          <div>
             Логин:<br />
             <input
               type="text"
               value={login}
               onChange={(e) => setLogin(e.target.value)}
+              autoComplete="off"
               required
             />
-          </p>
-          <p>
+          </div>
+
+          <div>
             Пароль:<br />
             <div className="password-field">
               <input
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
                 required
               />
               <button
@@ -71,11 +81,23 @@ export default function LoginPage() {
                 {showPassword ? "🙈" : "👀"}
               </button>
             </div>
-          </p>
-          {error && <p style={{ color: "red" }}>{error}</p>}
-          <p>
+          </div>
+
+          <div className="remember-row">
+            <label className="remember-label">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+              />
+              Запомнить меня
+            </label>
+          </div>
+
+          {error && <div style={{ color: "red" }}>{error}</div>}
+          <div>
             <button type="submit">Войти</button>
-          </p>
+          </div>
         </form>
       </section>
     </div>
