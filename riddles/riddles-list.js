@@ -8,13 +8,16 @@ const categoryRiddles = riddles.filter(
 categoryRiddles.forEach((riddle) => {
     const item = document.createElement("li");
     const title = document.createElement("a");
-    title.href = `riddle.html?id=${encodeURIComponent(riddle.id)}`;
     const status = document.createElement("span");
 
+    title.href = `riddle.html?id=${encodeURIComponent(riddle.id)}`;
     title.textContent = riddle.title;
 
-    status.className = "status status--not-sent";
-    status.textContent = "Не отправлено";
+    const statusKey = testStatuses[riddle.id] || "not-sent";
+    const currentStatus = statusInfo[statusKey];
+
+    status.className = `status ${currentStatus.className}`;
+    status.textContent = currentStatus.text;
 
     item.append(title, status);
     list.append(item);

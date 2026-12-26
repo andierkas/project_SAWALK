@@ -10,8 +10,24 @@ const backLink = document.getElementById("back-link");
 if (!riddle) {
     content.hidden = true;
     error.hidden = false;
-} else {
+} 
+else {
     document.getElementById("riddle-title").textContent = riddle.title;
+    document.title = `${riddle.title} — САВОК`;
+
+    const statusKey = testStatuses[riddle.id] || "not-sent";
+    const currentStatus = statusInfo[statusKey];
+    const statusElement = document.getElementById("riddle-status");
+
+    statusElement.textContent = currentStatus.text;
+    statusElement.className = `status ${currentStatus.className}`;
+
+    const answerMessage = document.getElementById("answer-message");
+    if (statusKey === "sent" || statusKey === "checked") {
+        answerMessage.textContent = "Ответ уже отправлен. Повторная отправка недоступна.";
+    } else {
+        answerMessage.textContent = "Форма отправки ответа пока недоступна.";
+    }
 
     const text = document.getElementById("riddle-text");
     text.textContent = riddle.text || "";
@@ -31,5 +47,11 @@ if (!riddle) {
     };
 
     backLink.href = categoryPages[riddle.category] || "index.html";
-    backLink.textContent = "← К списку загадок";
+    backLink.textContent = "К списку загадок";
+
+    const instructions = document.getElementById("answer-instructions");
+
+instructions.textContent = riddle.category === "graffiti"
+    ? "Для ответа нужно отправить только фотографию!"
+    : "Для ответа на загадку нужно отправить текст и фотографию!";
 }

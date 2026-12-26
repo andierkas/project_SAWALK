@@ -10,15 +10,17 @@
 </head>
 <body>
     <main>
-        <a id="back-link" href="index.html">← Все категории</a>
+        <a class="back-link" id="back-link" href="index.html">Все категории</a>
 
         <div id="riddle-content">
             <h1 id="riddle-title"></h1>
             <p>
                 Статус:
-                <span class="status status--not-sent">Не отправлено</span>
+                <span id="riddle-status" class="status status--not-sent">
+                    Не отправлено
+                </span>
             </p>
-            <p>Для ответа на загадку нужно отправить текст и фотографию.</p>
+            <p id="answer-instructions"></p>
 
             <section>
                 <h2>Условие загадки</h2>
@@ -26,8 +28,10 @@
                 <img id="riddle-image" alt="" hidden>
             </section>
 
-            <button type="button" disabled>Отправить ответ</button>
-            <p>Форма отправки ответа пока недоступна</p>
+            <button id="answer-button" type="button" disabled>
+                Отправить ответ
+            </button>
+            <p id="answer-message">Форма отправки ответа пока недоступна</p>
         </div>
 
         <p id="riddle-error" hidden>Загадка не найдена.</p>

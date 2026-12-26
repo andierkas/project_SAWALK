@@ -22,5 +22,5 @@ categories.forEach((category) => {
         label = "загадок";
     }
     
-    countElement.textContent = `${count} ${label} →`;
+    countElement.textContent = `${count} ${label}`;
 });
