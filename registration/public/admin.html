@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Заявки команд</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <div class="container">
+        <section class="card">
+
+            <h2>Заявки команд</h2>
+
+            <button id="refreshButton" class="btn-retry" type="button">Обновить</button>
+
+            <div class="table-wrapper admin-table">
+                <table class="submissions-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Дата</th>
+                            <th>Команда</th>
+                            <th>Капитан</th>
+                            <th>Группа капитана</th>
+                            <th>ТГ капитана</th>
+                            <th>ВК капитана</th>
+                            <th>Участник 2</th>
+                            <th>Участник 3</th>
+                            <th>Участник 4</th>
+                            <th>Участник 5</th>
+                            <th>Участник 6</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teamsBody"></tbody>
+                </table>
+            </div>
+
+            <p>
+                <a class="btn-retry" href="/">Вернуться к форме</a>
+            </p>
+
+        </section>
+    </div>
+
+    <script>
+        const teamsBody = document.getElementById("teamsBody");
+        const refreshButton = document.getElementById("refreshButton");
+
+        async function loadTeams() {
+            try {
+                const response = await fetch("/api/teams");
+                const teams = await response.json();
+
+                teamsBody.innerHTML = "";
+
+                if (!Array.isArray(teams)) {
+                    return;
+                }
+
+                if (teams.length === 0) {
+                    const row = teamsBody.insertRow();
+                    const cell = row.insertCell();
+                    cell.colSpan = 12;
+                    cell.textContent = "Пока нет заявок";
+                    return;
+                }
+
+                teams.forEach(team => {
+                    const row = teamsBody.insertRow();
+
+                    const values = [
+                        team.id,
+                        team.created_at,
+                        team.team_name,
+                        team.player_1,
+                        team.group_1,
+                        team.tg_cap,
+                        team.vk_cap,
+                        team.player_2,
+                        team.player_3,
+                        team.player_4,
+                        team.player_5 || "",
+                        team.player_6 || ""
+                    ];
+
+                    values.forEach(value => {
+                        const cell = row.insertCell();
+                        cell.textContent = value ?? "";
+                    });
+                });
+
+            } catch (error) {
+                console.error(error);
+                alert("Не удалось загрузить заявки");
+            }
+        }
+
+        refreshButton.addEventListener("click", loadTeams);
+
+        loadTeams();
+    </script>
+
+</body>
+</html>
