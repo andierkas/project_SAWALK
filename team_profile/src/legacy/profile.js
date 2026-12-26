@@ -103,7 +103,7 @@ function setupLogout() {
       method: "POST",
       credentials: "include"
     });
-    window.location.href = "/login";
+    window.location.replace("/login");
   });
 }
 
