@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ответ на загадку — SaWalk</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page">
+    <div class="card">
+      <a href="../main..html" class="back">← К списку загадок</a>
+
+      <div class="badge">Загадка №2</div>
+
+      <p class="status">
+        Статус: <span id="status">Не отправлено</span>
+      </p>
+
+      <p class="hint">
+        Для ответа на загадку нужно отправить текст и фотографию.
+      </p>
+
+      <h2 class="title">Условие загадки</h2>
+      <p class="riddle-text">Найдите место, изображённое на фотографии.</p>
+
+      <img
+        class="riddle-image"
+        src="riddle-secret-kitchen.png"
+        alt="Загадка Secret Kitchen"
+      >
+
+      <form id="answerForm" novalidate>
+        <label for="answerText">Ваш ответ (текст)</label>
+        <textarea id="answerText" name="text" placeholder="Напишите ответ..." required></textarea>
+        <p class="error" id="textError">Введите текст ответа.</p>
+
+        <label for="answerImage">Фотография места</label>
+        <input type="file" id="answerImage" name="image" accept="image/*" required>
+        <img class="preview" id="imagePreview" alt="Превью выбранного фото">
+        <p class="error" id="imageError">Прикрепите фотографию.</p>
+
+        <button type="submit" id="submitBtn">Отправить ответ</button>
+
+        <p class="success" id="successMessage">Ответ отправлен! Ожидайте проверки.</p>
+      </form>
+
+      <button type="button" class="biril-button" id="birilBtn">Бирил</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
