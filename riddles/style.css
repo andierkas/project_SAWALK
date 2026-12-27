@@ -338,6 +338,126 @@ main h1::before {
     white-space: pre-line;
 }
 
+.status--not-sent {
+    color: var(--ink-soft);
+    background-color: var(--white);
+}
+
+.status--sent {
+    color: var(--ink);
+    background-color: var(--lilac-mid);
+}
+
+.status--checked {
+    color: var(--ink);
+    background-color: var(--lime);
+}
+
+#bereal-active {
+    margin: 20px 0;
+    padding: 18px;
+    background-color: var(--lilac-chip);
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+}
+
+#bereal-active form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+#bereal-active label {
+    font-weight: 800;
+}
+
+#bereal-active input[type="file"] {
+    width: 100%;
+}
+
+#bereal-active button {
+    width: 100%;
+    max-width: 300px;
+    align-self: center;
+}
+
+#bereal-timer {
+    font-size: 20px;
+    font-weight: 900;
+}
+
+#bereal-photo::file-selector-button {
+    margin-right: 12px;
+    padding: 10px 16px;
+    font: inherit;
+    font-weight: 800;
+    color: var(--ink);
+    background-color: var(--white);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+#bereal-photo::file-selector-button:hover {
+    background-color: var(--lime);
+}
+
+.photo-picker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 100%;
+}
+
+.photo-input {
+    position: absolute;
+    width: 1px !important;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.photo-button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    color: var(--ink);
+    background-color: var(--white);
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.photo-button:hover {
+    background-color: var(--lime);
+}
+
+.photo-input:focus-visible + .photo-button {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+}
+
+#photo-name {
+    overflow-wrap: anywhere;
+}
+
+.photo-preview {
+    display: block;
+    max-width: 100%;
+    max-height: 300px;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    object-fit: contain;
+}
+
+.photo-preview[hidden] {
+    display: none;
+}
+
 @media (max-width: 620px) {
     body {
         padding: 20px 14px;
@@ -392,19 +512,4 @@ main h1::before {
         height: 76px;
         border-width: 2px;
     }
-}
-
-.status--not-sent {
-    color: var(--ink-soft);
-    background-color: var(--white);
-}
-
-.status--sent {
-    color: var(--ink);
-    background-color: var(--lilac-mid);
-}
-
-.status--checked {
-    color: var(--ink);
-    background-color: var(--lime);
 }
