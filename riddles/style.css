@@ -458,6 +458,87 @@ main h1::before {
     display: none;
 }
 
+#answer-form {
+    margin-top: 20px;
+}
+
+#answer-text-field label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 800;
+}
+
+#answer-text {
+    width: 100%;
+    min-height: 100px;
+    padding: 12px;
+    font: inherit;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    resize: vertical;
+}
+
+.answer-photo-picker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.answer-photo-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.answer-photo-button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    background-color: var(--white);
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.answer-photo-button:hover {
+    background-color: var(--lime);
+}
+
+.answer-photo-input:focus-visible + .answer-photo-button {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+}
+
+#answer-photo-name {
+    overflow-wrap: anywhere;
+}
+
+.answer-preview {
+    display: block;
+    max-width: 100%;
+    max-height: 300px;
+    margin-top: 16px;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    object-fit: contain;
+}
+
+#answer-form button {
+    display: block;
+    margin-top: 16px;
+}
+
+#answer-form[hidden],
+.answer-preview[hidden],
+#answer-form button[hidden] {
+    display: none;
+}
+
 @media (max-width: 620px) {
     body {
         padding: 20px 14px;

@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="style.css">
     <script src="riddles-data.js" defer></script>
     <script src="riddle.js" defer></script>
+    <script src="answer-form.js" defer></script>
 </head>
 <body>
     <main>
@@ -28,10 +29,68 @@
                 <img id="riddle-image" alt="" hidden>
             </section>
 
-            <button id="answer-button" type="button" disabled>
-                Отправить ответ
-            </button>
-            <p id="answer-message">Форма отправки ответа пока недоступна</p>
+            <form id="answer-form">
+                <div id="answer-text-field">
+                    <label for="answer-text">Ваш ответ:</label>
+                    <textarea
+                    id="answer-text"
+                    name="text"
+                    placeholder="Напишите ответ..."
+                    required
+                    ></textarea>
+                </div>
+                
+                <p>Фотография:</p>
+                
+                <div class="answer-photo-picker">
+                    
+                    <input
+                    class="answer-photo-input"
+                    type="file"
+                    id="answer-photo"
+                    name="photo"
+                    accept="image/*"
+                    aria-label="Выбрать фотографию"
+                    required
+                    >
+                    
+                    <label class="answer-photo-button" for="answer-photo">
+                        
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
+                            <path
+                            d="M21 11.5 12.5 20a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8l8.5-8.5"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            />
+                        </svg>
+                    </label>
+                    
+                    <span id="answer-photo-name" aria-live="polite">
+                        Фотография не выбрана
+                    </span>
+                </div>
+
+                <img
+                id="answer-preview"
+                class="answer-preview"
+                alt="Предпросмотр выбранной фотографии"
+                hidden
+                >
+                
+                <button type="button" id="remove-answer-photo" hidden>
+                    Удалить фотографию
+                </button>
+                
+                <button type="submit" disabled>Отправить ответ</button>
+                <p>Отправка ответа пока недоступна</p>
+            </form>
+            
+            <p id="answer-message" hidden>
+                <strong>Ответ уже отправлен, повторная отправка недоступна!</strong>
+            </p>
         </div>
 
         <p id="riddle-error" hidden>Загадка не найдена.</p>
