@@ -94,7 +94,7 @@ export default function LoginPage() {
             </label>
           </div>
 
-          {error && <div style={{ color: "red" }}>{error}</div>}
+          {error && <div className="form-error" role="alert">{error}</div>}
           <div>
             <button type="submit">Войти</button>
           </div>

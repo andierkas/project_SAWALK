@@ -13,5 +13,4 @@ export interface Team {
 
 export interface ProfileData {
   team: Team;
-  submissions: never[];
 }

@@ -36,5 +36,5 @@ export async function loadProfile(): Promise<ProfileData> {
     members
   };
 
-  return { team, submissions: [] };
+  return { team };
 }

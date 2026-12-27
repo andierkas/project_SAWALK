@@ -10,15 +10,6 @@
     <style>
         html { scroll-behavior: smooth; }
 
-        body::before {
-            background-image:
-                url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpath%20d='M50%202C55.5%2030.5%2069.5%2044.5%2098%2050%2069.5%2055.5%2055.5%2069.5%2050%2098%2044.5%2069.5%2030.5%2055.5%202%2050%2030.5%2044.5%2044.5%2030.5%2050%202Z'%20fill='%23D8E430'%20stroke='%23201933'%20stroke-width='5'%20stroke-linejoin='round'/%3E%3C/svg%3E"),
-                url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpath%20d='M50%202C55.5%2030.5%2069.5%2044.5%2098%2050%2069.5%2055.5%2055.5%2069.5%2050%2098%2044.5%2069.5%2030.5%2055.5%202%2050%2030.5%2044.5%2044.5%2030.5%2050%202Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E"),
-                url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpath%20d='M50%202C55.5%2030.5%2069.5%2044.5%2098%2050%2069.5%2055.5%2055.5%2069.5%2050%2098%2044.5%2069.5%2030.5%2055.5%202%2050%2030.5%2044.5%2044.5%2030.5%2050%202Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E"),
-                url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpath%20d='M50%202C55.5%2030.5%2069.5%2044.5%2098%2050%2069.5%2055.5%2055.5%2069.5%2050%2098%2044.5%2069.5%2030.5%2055.5%202%2050%2030.5%2044.5%2044.5%2030.5%2050%202Z'%20fill='%23D8E430'%20stroke='%23201933'%20stroke-width='5'%20stroke-linejoin='round'/%3E%3C/svg%3E"),
-                repeating-linear-gradient(45deg, rgba(255, 255, 255, .09) 0 2px, rgba(255, 255, 255, 0) 2px 120px),
-                repeating-linear-gradient(-45deg, rgba(255, 255, 255, .09) 0 2px, rgba(255, 255, 255, 0) 2px 120px);
-        }
 
         * { scrollbar-width: thin; scrollbar-color: var(--purple-deep) rgba(255, 255, 255, .35); }
         ::-webkit-scrollbar { width: 12px; height: 12px; }
@@ -525,8 +516,7 @@
         </a>
         <nav class="hub-nav" aria-label="Основные разделы">
             <a class="btn-logout btn-logout--accent" href="/registration/">Регистрация</a>
-            <a class="btn-logout" href="/team_profile/index.html" id="loginLink">Вход</a>
-            <a class="btn-logout" href="/registration/admin.html" id="adminLink" hidden>Админка</a>
+            <a class="btn-logout" href="/login" id="loginLink">Вход</a>
             <button class="btn-logout" type="button" id="logoutBtn" hidden>Выйти</button>
         </nav>
     </header>
@@ -627,7 +617,7 @@
                 </div>
             </a>
 
-            <a class="action-card action-card--login reveal d4" href="/team_profile/">
+            <a class="action-card action-card--login reveal d4" href="/login">
                 <span class="action-card__arrow" aria-hidden="true">→</span>
                 <div class="action-card__top">
                     <span class="avatar" aria-hidden="true">→</span>
@@ -739,7 +729,9 @@
         </div>
         <nav class="hub-footer__nav" aria-label="Ссылки в подвале">
             <a class="btn-retry" href="/registration/">Регистрация</a>
-            <a class="btn-retry" href="/team_profile/">Вход</a>
+            <a class="btn-retry" href="/login">Вход</a>
+            <a class="btn-retry" href="/registration/admin.html">Вход администратора</a>
+            <a class="btn-retry" href="/registration/reviewer.html">Вход проверяющего</a>
         </nav>
     </footer>
 
@@ -1149,7 +1141,6 @@
     const statsNote = document.getElementById("statsNote");
     const refreshBtn = document.getElementById("refreshStats");
     const loginLink = document.getElementById("loginLink");
-    const adminLink = document.getElementById("adminLink");
     const logoutBtn = document.getElementById("logoutBtn");
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -1218,7 +1209,6 @@
         }
 
         loginLink.hidden = true;
-        adminLink.hidden = false;
         logoutBtn.hidden = false;
         statsCard.hidden = false;
         loadStats();
