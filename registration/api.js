@@ -4,16 +4,7 @@ const crypto = require("crypto");
 const Database = require("better-sqlite3");
 const config = require("./config");
 
-const app = express();
-const PORT = config.port || 3000;
-const cors = require("cors");
-
-app.use(
-  cors({
-    origin: true,
-    credentials: true
-  })
-);
+const router = express.Router();
 
 const db = new Database(path.join(__dirname, "teams.db"));
 db.pragma("journal_mode = WAL");
@@ -44,7 +35,6 @@ db.exec(`
   )
 `);
 
-// Миграция старой базы: добавляем недостающие колонки
 const existing = db.prepare("PRAGMA table_info(teams)").all().map((c) => c.name);
 const addColumn = (name, ddl) => {
   if (!existing.includes(name)) db.exec(`ALTER TABLE teams ADD COLUMN ${ddl}`);
@@ -55,9 +45,6 @@ addColumn("password_hash", "password_hash TEXT");
 addColumn("verified_at", "verified_at TEXT");
 
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_teams_login ON teams(login) WHERE login IS NOT NULL");
-
-app.use(express.json({ limit: "64kb" }));
-app.use(express.static(path.join(__dirname, "public")));
 
 /* ---------------- утилиты ---------------- */
 
@@ -224,7 +211,6 @@ function requireTeam(req, res, next) {
   next();
 }
 
-// Защита от перебора паролей
 const attempts = new Map();
 function tooManyAttempts(key, limit = 8, windowMs = 10 * 60 * 1000) {
   const now = Date.now();
@@ -237,9 +223,9 @@ function tooManyAttempts(key, limit = 8, windowMs = 10 * 60 * 1000) {
   return record.count > limit;
 }
 
-/* ---------------- приём заявок (как было) ---------------- */
+/* ---------------- заявки ---------------- */
 
-app.post("/api/teams", (req, res) => {
+router.post("/teams", (req, res) => {
   try {
     const body = req.body || {};
     const missing = REQUIRED.filter((field) => !str(body[field]));
@@ -251,8 +237,6 @@ app.post("/api/teams", (req, res) => {
       });
     }
 
-    const team = pickTeam(body);
-
     db.prepare(`
       INSERT INTO teams (
         team_name, player_1, group_1, tg_cap, vk_cap,
@@ -263,7 +247,7 @@ app.post("/api/teams", (req, res) => {
         @player_2, @group_2, @player_3, @group_3, @player_4, @group_4,
         @player_5, @group_5, @player_6, @group_6
       )
-    `).run(team);
+    `).run(pickTeam(body));
 
     res.json({ ok: true, message: "Заявка сохранена" });
   } catch (error) {
@@ -272,9 +256,28 @@ app.post("/api/teams", (req, res) => {
   }
 });
 
+// Публичная статистика для главной
+router.get("/stats", (req, res) => {
+  try {
+    const row = db.prepare(`
+      SELECT COUNT(*) AS total,
+             SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) AS verified
+      FROM teams
+    `).get();
+
+    const total = row.total || 0;
+    const verified = row.verified || 0;
+
+    res.json({ ok: true, total, verified, pending: total - verified });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ ok: false, error: "Ошибка сервера" });
+  }
+});
+
 /* ---------------- админка ---------------- */
 
-app.post("/api/admin/login", (req, res) => {
+router.post("/admin/login", (req, res) => {
   const key = "admin:" + req.ip;
   if (tooManyAttempts(key)) {
     return res.status(429).json({ ok: false, error: "Слишком много попыток. Подожди 10 минут." });
@@ -293,17 +296,16 @@ app.post("/api/admin/login", (req, res) => {
   res.json({ ok: true });
 });
 
-app.post("/api/admin/logout", (req, res) => {
+router.post("/admin/logout", (req, res) => {
   const session = getSession(req, "admin");
   if (session) sessions.delete(session.token);
   setCookie(res, "admin_session", "", 0);
   res.json({ ok: true });
 });
 
-app.get("/api/admin/teams", requireAdmin, (req, res) => {
+router.get("/admin/teams", requireAdmin, (req, res) => {
   try {
-    const rows = db.prepare("SELECT * FROM teams ORDER BY id DESC").all();
-    res.json(rows.map(publicTeam));
+    res.json(db.prepare("SELECT * FROM teams ORDER BY id DESC").all().map(publicTeam));
   } catch (error) {
     console.error(error);
     res.status(500).json({ ok: false, error: "Ошибка сервера" });
@@ -324,8 +326,7 @@ function readTeam(req, res) {
   return team;
 }
 
-// Верификация: выдаём логин и пароль
-app.post("/api/admin/teams/:id/verify", requireAdmin, (req, res) => {
+router.post("/admin/teams/:id/verify", requireAdmin, (req, res) => {
   try {
     const team = readTeam(req, res);
     if (!team) return;
@@ -339,9 +340,7 @@ app.post("/api/admin/teams/:id/verify", requireAdmin, (req, res) => {
 
     db.prepare(`
       UPDATE teams
-      SET status = 'verified',
-          login = ?,
-          password_hash = ?,
+      SET status = 'verified', login = ?, password_hash = ?,
           verified_at = datetime('now', 'localtime')
       WHERE id = ?
     `).run(login, hashPassword(password), team.id);
@@ -353,8 +352,7 @@ app.post("/api/admin/teams/:id/verify", requireAdmin, (req, res) => {
   }
 });
 
-// Новый пароль (старый перестаёт работать)
-app.post("/api/admin/teams/:id/password", requireAdmin, (req, res) => {
+router.post("/admin/teams/:id/password", requireAdmin, (req, res) => {
   try {
     const team = readTeam(req, res);
     if (!team) return;
@@ -374,8 +372,7 @@ app.post("/api/admin/teams/:id/password", requireAdmin, (req, res) => {
   }
 });
 
-// Снять верификацию: доступ отзывается
-app.post("/api/admin/teams/:id/unverify", requireAdmin, (req, res) => {
+router.post("/admin/teams/:id/unverify", requireAdmin, (req, res) => {
   try {
     const team = readTeam(req, res);
     if (!team) return;
@@ -394,7 +391,7 @@ app.post("/api/admin/teams/:id/unverify", requireAdmin, (req, res) => {
   }
 });
 
-app.delete("/api/admin/teams/:id", requireAdmin, (req, res) => {
+router.delete("/admin/teams/:id", requireAdmin, (req, res) => {
   try {
     const team = readTeam(req, res);
     if (!team) return;
@@ -410,7 +407,7 @@ app.delete("/api/admin/teams/:id", requireAdmin, (req, res) => {
 
 /* ---------------- вход команды ---------------- */
 
-app.post("/api/login", (req, res) => {
+router.post("/login", (req, res) => {
   const key = "team:" + req.ip;
   if (tooManyAttempts(key, 15)) {
     return res.status(429).json({ ok: false, error: "Слишком много попыток. Подожди 10 минут." });
@@ -418,7 +415,6 @@ app.post("/api/login", (req, res) => {
 
   const login = str((req.body || {}).login).toLowerCase();
   const password = str((req.body || {}).password);
-
   const team = db.prepare("SELECT * FROM teams WHERE login = ?").get(login);
 
   if (!team || team.status !== "verified" || !checkPassword(password, team.password_hash)) {
@@ -431,7 +427,7 @@ app.post("/api/login", (req, res) => {
   res.json({ ok: true, team: publicTeam(team) });
 });
 
-app.get("/api/me", requireTeam, (req, res) => {
+router.get("/me", requireTeam, (req, res) => {
   const team = db.prepare("SELECT * FROM teams WHERE id = ?").get(req.teamId);
   if (!team || team.status !== "verified") {
     return res.status(401).json({ ok: false, error: "Доступ отозван" });
@@ -439,17 +435,11 @@ app.get("/api/me", requireTeam, (req, res) => {
   res.json({ ok: true, team: publicTeam(team) });
 });
 
-app.post("/api/logout", (req, res) => {
+router.post("/logout", (req, res) => {
   const session = getSession(req, "team");
   if (session) sessions.delete(session.token);
   setCookie(res, "team_session", "", 0);
   res.json({ ok: true });
 });
 
-app.use("/api", (req, res) => res.status(404).json({ ok: false, error: "Не найдено" }));
-
-app.listen(PORT, () => {
-  console.log(`Сервер запущен: http://localhost:${PORT}`);
-  console.log(`Админка: http://localhost:${PORT}/admin.html`);
-  console.log(`Вход команды: http://localhost:${PORT}/login.html`);
-});
+module.exports = router;
