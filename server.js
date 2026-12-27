@@ -31,14 +31,10 @@ app.get(
   (req, res) => res.sendFile(path.join(REG_PUBLIC, path.basename(req.path)))
 );
 app.use("/riddles", express.static(path.join(ROOT, "riddles")));
-app.use("/answer", express.static(path.join(ROOT, "answer")));
 app.use("/gallery", express.static(path.join(ROOT, "gallery")));
 
 // 3) Общие стили доступны и по /style.css, и по /registration/style.css
-const CSS_CANDIDATES = [
-  path.join(REG_PUBLIC, "style.css"),
-  path.join(ROOT, "style.css")
-];
+const CSS_CANDIDATES = [path.join(REG_PUBLIC, "style.css")];
 
 app.get("/style.css", (req, res, next) => {
   const file = CSS_CANDIDATES.find((p) => fs.existsSync(p));
@@ -48,8 +44,24 @@ app.get("/style.css", (req, res, next) => {
 });
 
 // 4) Приложение команды (React + Vite)
-app.get("/team_profile/login.html", (req, res) => res.redirect(302, "/team_profile/"));
-app.get("/team_profile/profile.html", (req, res) => res.redirect(302, "/team_profile/"));
+// Форма авторизации — роут /login в team_profile (см. src/main.tsx,
+// src/pages/LoginPage.tsx): его отдаёт обработчик /login ниже, а после
+// входа член команды попадает на /profile. Старые адреса входа ведём
+// сюда явным редиректом (до express.static, иначе он перехватит запрос).
+app.get(
+  [
+    "/team_profile",
+    "/team_profile/",
+    "/team_profile/index.html",
+    "/team_profile/login",
+    "/team_profile/login.html"
+  ],
+  (req, res) => res.redirect(302, "/login")
+);
+app.get(
+  ["/team_profile/profile", "/team_profile/profile.html"],
+  (req, res) => res.redirect(302, "/profile")
+);
 
 app.use("/team_profile", express.static(TP_DIST));
 app.use("/team_profile", express.static(TP_PUBLIC));
@@ -70,17 +82,10 @@ app.get("/team_profile/*", (req, res, next) => {
   next();
 });
 
-app.get(["/team_profile", "/team_profile/"], (req, res) => {
-  const built = path.join(TP_DIST, "index.html");
-  if (fs.existsSync(built)) return res.sendFile(built);
-  res.sendFile(path.join(ROOT, "login.html"));
-});
-
 // 5) Логотип
 const LOGO_CANDIDATES = [
   path.join(TP_PUBLIC, "savok-logo.png"),
-  path.join(TP_DIST, "savok-logo.png"),
-  path.join(ROOT, "savok-logo.png")
+  path.join(TP_DIST, "savok-logo.png")
 ];
 
 app.get("/savok-logo.png", (req, res, next) => {
@@ -94,13 +99,8 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(ROOT, "hub.html"));
 });
 
-const ROOT_FILES = new Set([
-  "hub.html",
-  "main.html",
-  "login.html",
-  "favicon.ico",
-  "savok-logo.png"
-]);
+// Файлы из корня репозитория, доступные по прямому адресу (кроме главной "/")
+const ROOT_FILES = new Set(["hub.html"]);
 
 const IMAGE_RE = /\.(png|jpe?g|svg|webp|gif|ico|avif)$/i;
 

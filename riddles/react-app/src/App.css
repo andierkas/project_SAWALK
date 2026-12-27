@@ -1,12 +1,31 @@
+:root {
+    --purple-deep: #9F7DE0;
+    --purple: #B490F0;
+    --purple-light: #CBAEF8;
+    --pink: #EB6C91;
+    --lime: #D8E430;
+    --lime-soft: #EFF5A9;
+    --lilac-chip: #EFE7FC;
+    --lilac-row: #F6F0FE;
+    --lilac-mid: #CDB9FA;
+    --ink: #201933;
+    --ink-soft: #6A5D8E;
+    --white: #FFFFFF;
+    --border: 2.5px solid var(--ink);
+    --radius-card: 20px;
+    --radius-chip: 14px;
+    --font: 'Montserrat', 'Segoe UI', Verdana, Arial, sans-serif;
+}
+
 .riddles-card {
     width: 100%;
     max-width: 920px;
     margin: auto;
     padding: 26px;
-    background: #fff;
-    border: 2.5px solid #201933;
+    background: var(--white);
+    border: 2.5px solid var(--ink);
     border-radius: 20px;
-    box-shadow: 7px 7px 0 #d8e430;
+    box-shadow: 7px 7px 0 var(--lime);
 }
 
 .riddles-card h1 {
@@ -16,8 +35,8 @@
     font-size: 20px;
     font-weight: 900;
     text-transform: uppercase;
-    background: #d8e430;
-    border: 2.5px solid #201933;
+    background: var(--lime);
+    border: 2.5px solid var(--ink);
     border-radius: 12px;
 }
 
@@ -35,8 +54,8 @@
 
 .category-list li {
     margin-bottom: 12px;
-    background: #efe7fc;
-    border: 2px solid #201933;
+    background: var(--lilac-chip);
+    border: var(--border);
     border-radius: 14px;
 }
 
@@ -59,7 +78,7 @@
 }
 
 .category-item:focus-visible {
-    outline: 3px solid #201933;
+    outline: 3px solid var(--ink);
     outline-offset: 3px;
     border-radius: 12px;
 }
@@ -70,9 +89,9 @@
     gap: 8px;
     margin-bottom: 20px;
     padding: 9px 18px;
-    color: #201933;
-    background-color: #fff;
-    border: 2.5px solid #201933;
+    color: var(--ink);
+    background-color: var(--white);
+    border: 2.5px solid var(--ink);
     border-radius: 999px;
     font-size: 14px;
     font-weight: 800;
@@ -90,8 +109,8 @@
 }
 
 .back-link:hover {
-    color: #201933;
-    background-color: #d8e430;
+    color: var(--ink);
+    background-color: var(--lime);
 }
 
 .riddle-list {
@@ -103,8 +122,8 @@
 }
 
 .riddle-list li {
-    background: #f6f0fe;
-    border: 2px solid #201933;
+    background: var(--lilac-row);
+    border: var(--border);
     border-radius: 14px;
 }
 
@@ -125,7 +144,7 @@
 }
 
 .riddle-item:focus-visible {
-    outline: 3px solid #201933;
+    outline: 3px solid var(--ink);
     outline-offset: 3px;
 }
 
@@ -135,20 +154,20 @@
     font-size: 12px;
     font-weight: 700;
     text-align: center;
-    border: 1.5px solid #201933;
+    border: 1.5px solid var(--ink);
     border-radius: 20px;
 }
 
 .status--not-sent {
-    background: #fff;
+    background: var(--white);
 }
 
 .status--sent {
-    background: #cdb9fa;
+    background: var(--lilac-mid);
 }
 
 .status--checked {
-    background: #d8e430;
+    background: var(--lime);
 }
 
 @media (max-width: 380px) {
@@ -183,7 +202,7 @@
     min-height: 100px;
     padding: 12px;
     font: inherit;
-    border: 2px solid #201933;
+    border: var(--border);
     border-radius: 14px;
     resize: vertical;
 }
@@ -209,18 +228,18 @@
     justify-content: center;
     width: 48px;
     height: 48px;
-    background-color: #fff;
-    border: 2px solid #201933;
+    background-color: var(--white);
+    border: var(--border);
     border-radius: 50%;
     cursor: pointer;
 }
 
 .answer-photo-button:hover {
-    background-color: #d8e430;
+    background-color: var(--lime);
 }
 
 .answer-photo-input:focus-visible + .answer-photo-button {
-    outline: 3px solid #201933;
+    outline: 3px solid var(--ink);
     outline-offset: 3px;
 }
 
@@ -233,7 +252,7 @@
     max-width: 100%;
     max-height: 300px;
     margin-top: 16px;
-    border: 2px solid #201933;
+    border: var(--border);
     border-radius: 14px;
     object-fit: contain;
 }
@@ -248,9 +267,9 @@
     width: min(100%, 240px);
     margin: 24px auto 0;
     padding: 10px 20px;
-    color: #201933;
-    background-color: #d8e430;
-    border: 2.5px solid #201933;
+    color: var(--ink);
+    background-color: var(--lime);
+    border: 2.5px solid var(--ink);
     border-radius: 999px;
     font-weight: 800;
     text-align: center;
@@ -258,15 +277,15 @@
 }
 
 .bereal-link:hover {
-    color: #201933;
-    background-color: #eff5a9;
+    color: var(--ink);
+    background-color: var(--lime-soft);
 }
 
 .bereal-active {
     margin: 20px 0;
     padding: 18px;
-    background-color: #efe7fc;
-    border: 2px solid #201933;
+    background-color: var(--lilac-chip);
+    border: var(--border);
     border-radius: 14px;
 }
 
@@ -306,15 +325,15 @@
     padding: 10px 20px;
     font: inherit;
     font-weight: 800;
-    color: #201933;
-    background-color: #d8e430;
-    border: 2.5px solid #201933;
+    color: var(--ink);
+    background-color: var(--lime);
+    border: 2.5px solid var(--ink);
     border-radius: 999px;
     cursor: pointer;
 }
 
 .action-button:hover:not(:disabled) {
-    background-color: #eff5a9;
+    background-color: var(--lime-soft);
 }
 
 .action-button:disabled {
@@ -326,9 +345,9 @@
     padding: 10px 20px;
     font: inherit;
     font-weight: 800;
-    color: #201933;
-    background-color: #eb6c91;
-    border: 2px solid #201933;
+    color: var(--ink);
+    background-color: var(--pink);
+    border: var(--border);
     border-radius: 999px;
     cursor: pointer;
 }
@@ -350,16 +369,16 @@
     place-items: center;
     width: 46px;
     height: 46px;
-    color: #201933;
-    background-color: #fff;
-    border: 2.5px solid #201933;
+    color: var(--ink);
+    background-color: var(--white);
+    border: 2.5px solid var(--ink);
     border-radius: 50%;
     text-decoration: none;
 }
 
 .profile-icon-link:hover {
-    color: #201933;
-    background-color: #d8e430;
+    color: var(--ink);
+    background-color: var(--lime);
 }
 
 .bereal-notice {
@@ -376,10 +395,10 @@
     width: min(700px, calc(100% - 28px));
     margin: 0;
     padding: 14px 18px;
-    border: 2.5px solid #201933;
+    border: 2.5px solid var(--ink);
     border-radius: 16px;
-    background: #d8e430;
-    color: #201933;
+    background: var(--lime);
+    color: var(--ink);
     font-family: Montserrat, sans-serif;
     text-align: center;
     box-sizing: border-box;
@@ -387,16 +406,16 @@
 
 .bereal-notice a {
     padding: 7px 14px;
-    border: 2px solid #201933;
+    border: var(--border);
     border-radius: 999px;
     background: white;
-    color: #201933;
+    color: var(--ink);
     font-weight: 800;
     text-decoration: none;
 }
 
 .bereal-notice a:hover {
-    background: #eff5a9;
+    background: var(--lime-soft);
 }
 
 .bereal-notice-info {

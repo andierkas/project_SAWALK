@@ -5,7 +5,10 @@
   "description": "SAWALK — общий сайт проекта",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node scripts/start-all.cjs",
+    "server": "node server.js",
+    "setup": "node scripts/start-all.cjs --setup-only",
+    "build": "npm --prefix team_profile run build"
   },
   "dependencies": {
     "better-sqlite3": "^12.2.0",

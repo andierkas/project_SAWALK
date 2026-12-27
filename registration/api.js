@@ -234,9 +234,11 @@ function getSession(req, type) {
 }
 
 function setCookie(res, name, token, maxAgeSeconds) {
+  const forwardedProto = res.req?.headers?.["x-forwarded-proto"];
+  const securePart = res.req?.secure || forwardedProto === "https" ? "; Secure" : "";
   res.setHeader(
     "Set-Cookie",
-    `${name}=${token}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${maxAgeSeconds}`
+    `${name}=${token}; HttpOnly; Path=/; SameSite=Strict${securePart}; Max-Age=${maxAgeSeconds}`
   );
 }
 
@@ -341,6 +343,10 @@ router.post("/admin/logout", (req, res) => {
   if (session) sessions.delete(session.token);
   setCookie(res, "admin_session", "", 0);
   res.json({ ok: true });
+});
+
+router.get("/admin/session", (req, res) => {
+  res.json({ ok: true, authenticated: Boolean(getSession(req, "admin")) });
 });
 
 router.get("/admin/teams", requireAdmin, (req, res) => {
@@ -1542,7 +1548,7 @@ function sendResults(req, res) {
 router.get("/admin/results", requireAdmin, sendResults);
 router.get("/reviewer/results", requireReviewer, sendResults);
 
-router.get("/stats", (req, res) => {
+router.get("/stats", requireAdmin, (req, res) => {
   try {
     const row = db.prepare(`
       SELECT COUNT(*) AS total,

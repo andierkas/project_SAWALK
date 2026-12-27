@@ -40,13 +40,6 @@ export default function ProfileLayout() {
         <div className="member-list" id="memberList"></div>
       </section>
 
-      <dialog id="answerModal" className="answer-modal">
-        <div className="answer-modal__header">
-          <h3 id="answerModalTitle">Ответ на загадку</h3>
-          <button type="button" className="answer-modal__close" id="answerModalClose" aria-label="Закрыть">×</button>
-        </div>
-        <div id="answerFormMount" className="answer-modal__body"></div>
-      </dialog>
     </div>
   );
 }
