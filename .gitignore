@@ -4,4 +4,5 @@ teams.db
 teams.db-wal
 teams.db-shm
 
+/registration/uploads/
 /registration/test-reviewers.db*

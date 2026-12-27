@@ -1,30 +1,91 @@
-import { useEffect, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import PhotoPreview from "./PhotoPreview";
 
 type AnswerFormProps = {
+    riddleId: string;
     photoOnly: boolean;
+    onSent: () => void;
+    onConflict: () => void;
 };
 
-function AnswerForm({ photoOnly }: AnswerFormProps) {
-    const [photo, setPhoto] = useState<File | null>(null);
-    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+const API_BASE = `${window.location.protocol}//${window.location.hostname}:3000`;
 
-    useEffect(() => {
+function AnswerForm({
+    riddleId,
+    photoOnly,
+    onSent,
+    onConflict,
+}: AnswerFormProps) {
+    const [photo, setPhoto] = useState<File | null>(null);
+    const [sending, setSending] = useState(false);
+    const [error, setError] = useState("");
+    const photoInputRef = useRef<HTMLInputElement>(null);
+    const sendingRef = useRef(false);
+
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (sendingRef.current) return;
+
         if (!photo) {
-            setPreviewUrl(null);
+            setError("Выберите фотографию.");
             return;
         }
 
-        const url = URL.createObjectURL(photo);
-        setPreviewUrl(url);
+        if (photo.size > 15 * 1024 * 1024) {
+            setError("Размер фотографии не должен превышать 15 МиБ.");
+            return;
+        }
 
-        return () => URL.revokeObjectURL(url);
-    }, [photo]);
+        const formData = new FormData(event.currentTarget);
+        sendingRef.current = true;
+        setSending(true);
+        setError("");
+
+        try {
+            const response = await fetch(
+                `${API_BASE}/api/riddles/${encodeURIComponent(riddleId)}/answer`,
+                {
+                    method: "POST",
+                    credentials: "include",
+                    body: formData,
+                }
+            );
+
+            const data = await response.json();
+
+            if (response.status === 409) {
+                onConflict();
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(data.error || "Не удалось отправить ответ.");
+            }
+
+            onSent();
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Не удалось подключиться к серверу."
+            );
+        } finally {
+            sendingRef.current = false;
+            setSending(false);
+        }
+    }
+
+    function clearPhoto() {
+        setPhoto(null);
+
+        if (photoInputRef.current) {
+            photoInputRef.current.value = "";
+        }
+    }
 
     return (
-        <form
-            className="answer-form"
-            onSubmit={(event) => event.preventDefault()}
-        >
+        <form className="answer-form" onSubmit={handleSubmit}>
             {!photoOnly && (
                 <div className="answer-text-field">
                     <label htmlFor="answer-text">Ваш ответ:</label>
@@ -32,7 +93,9 @@ function AnswerForm({ photoOnly }: AnswerFormProps) {
                         id="answer-text"
                         name="text"
                         placeholder="Напишите ответ..."
+                        maxLength={5000}
                         required
+                        disabled={sending}
                     />
                 </div>
             )}
@@ -41,15 +104,18 @@ function AnswerForm({ photoOnly }: AnswerFormProps) {
 
             <div className="answer-photo-picker">
                 <input
+                    ref={photoInputRef}
                     className="answer-photo-input"
                     type="file"
                     id="answer-photo"
                     name="photo"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
                     aria-label="Выбрать фотографию"
                     required
+                    disabled={sending}
                     onChange={(event) => {
                         setPhoto(event.target.files?.[0] ?? null);
+                        setError("");
                     }}
                 />
 
@@ -76,38 +142,24 @@ function AnswerForm({ photoOnly }: AnswerFormProps) {
                 </span>
             </div>
 
-            {previewUrl && photo && (
-                <img
-                    className="answer-preview"
-                    src={previewUrl}
-                    alt="Предпросмотр выбранной фотографии"
-                />
-            )}
+            {photo && <PhotoPreview key={`${photo.name}-${photo.lastModified}`} photo={photo} />}
 
             {photo && (
                 <button
                     className="remove-photo-button"
                     type="button"
-                    onClick={() => {
-                        setPhoto(null);
-
-                        const input = document.getElementById(
-                            "answer-photo"
-                        ) as HTMLInputElement | null;
-
-                        if (input) {
-                            input.value = "";
-                        }
-                    }}
+                    onClick={clearPhoto}
+                    disabled={sending}
                 >
                     Удалить фотографию
                 </button>
             )}
 
-            <button className="action-button" type="submit" disabled>
-                Отправить ответ
+            {error && <p role="alert">{error}</p>}
+
+            <button className="action-button" type="submit" disabled={sending}>
+                {sending ? "Отправляем..." : "Отправить ответ"}
             </button>
-            <p>Отправка ответа пока недоступна</p>
         </form>
     );
 }

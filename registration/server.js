@@ -9,6 +9,7 @@ const PORT = config.port || 3000;
 const cors = require("cors");
 
 const fs = require("fs");
+const multer = require("multer");
 
 app.use(
   cors({
@@ -70,6 +71,12 @@ const reviewerSchema = fs.readFileSync(
   "utf8"
 );
 db.exec(reviewerSchema);
+
+const answerSchema = fs.readFileSync(
+  path.join(__dirname, "answer-schema.sql"),
+  "utf8"
+);
+db.exec(answerSchema);
 
 app.use(express.json({ limit: "64kb" }));
 app.use(express.static(path.join(__dirname, "public")));
@@ -612,6 +619,218 @@ app.get("/api/admin/teams/:id/reviewer", requireAdmin, (req, res) => {
   ).get(team.id);
 
   res.json({ ok: true, reviewerId: assignment?.reviewer_id ?? null });
+});
+
+const answerUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 15 * 1024 * 1024,
+    files: 1,
+    fields: 1,
+    fieldSize: 10 * 1024
+  }
+}).single("photo");
+
+const allowedPhotoTypes = new Map([
+  ["image/jpeg", "jpg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"],
+  ["image/heic", "heic"],
+  ["image/heif", "heif"]
+]);
+
+function isValidRiddleId(id) {
+  const match = /^(regular|partner|graffiti)-([1-9]\d*)$/.exec(id);
+
+  if (!match) return false;
+
+  const limits = {
+    regular: 18,
+    partner: 2,
+    graffiti: 5
+  };
+
+  return Number(match[2]) <= limits[match[1]];
+}
+
+app.post("/api/riddles/:id/answer", requireTeam, (req, res) => {
+  answerUpload(req, res, async (uploadError) => {
+    if (uploadError) {
+      if (uploadError.code === "LIMIT_FILE_SIZE") {
+        return res.status(400).json({
+          ok: false,
+          error: "Размер фотографии не должен превышать 15 МиБ"
+        });
+      }
+
+      return res.status(400).json({
+        ok: false,
+        error: "Не удалось принять фотографию"
+      });
+    }
+
+    const riddleId = req.params.id;
+
+    if (!isValidRiddleId(riddleId)) {
+      return res.status(404).json({ ok: false, error: "Загадка не найдена" });
+    }
+
+    const answerText = str(req.body?.text);
+
+    if (answerText.length > 5000) {
+      return res.status(400).json({ ok: false, error: "Ответ слишком длинный" });
+    }
+
+    if (!riddleId.startsWith("graffiti-") && !answerText) {
+      return res.status(400).json({ ok: false, error: "Введите текст ответа" });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ ok: false, error: "Выберите фотографию" });
+    }
+
+    let savedPath = null;
+
+    try {
+      const { fileTypeFromBuffer } = await import("file-type");
+      const fileType = await fileTypeFromBuffer(req.file.buffer);
+      const extension = fileType && allowedPhotoTypes.get(fileType.mime);
+
+      if (!extension) {
+        return res.status(400).json({
+          ok: false,
+          error: "Разрешены фотографии JPEG, PNG, WebP и HEIC/HEIF"
+        });
+      }
+
+      const uploadDir = path.join(__dirname, "uploads");
+      await fs.promises.mkdir(uploadDir, { recursive: true });
+
+      const fileName = `${crypto.randomBytes(24).toString("hex")}.${extension}`;
+      savedPath = path.join(uploadDir, fileName);
+
+      await fs.promises.writeFile(savedPath, req.file.buffer, { flag: "wx" });
+
+      db.prepare(`
+        INSERT INTO riddle_answers (team_id, riddle_id, answer_text, photo_path)
+        VALUES (?, ?, ?, ?)
+      `).run(
+        req.teamId,
+        riddleId,
+        riddleId.startsWith("graffiti-") ? null : answerText,
+        fileName
+      );
+
+      res.status(201).json({ ok: true, status: "sent" });
+    } catch (error) {
+      if (savedPath) {
+        await fs.promises.unlink(savedPath).catch(() => {});
+      }
+
+      if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+        return res.status(409).json({
+          ok: false,
+          error: "Ответ на эту загадку уже отправлен"
+        });
+      }
+
+      console.error("Ошибка сохранения ответа:", error);
+      res.status(500).json({ ok: false, error: "Не удалось сохранить ответ" });
+    }
+  });
+});
+
+app.get("/api/riddles/statuses", requireTeam, (req, res) => {
+  try {
+    const answers = db.prepare(`
+      SELECT riddle_id, reviewed_at
+      FROM riddle_answers
+      WHERE team_id = ?
+    `).all(req.teamId);
+
+    const statuses = {};
+
+    for (const answer of answers) {
+      statuses[answer.riddle_id] = answer.reviewed_at ? "checked" : "sent";
+    }
+
+    res.json({ ok: true, statuses });
+  } catch (error) {
+    console.error("Ошибка получения статусов:", error);
+    res.status(500).json({ ok: false, error: "Не удалось получить статусы" });
+  }
+});
+
+app.get("/api/riddles/:id/answer", requireTeam, (req, res) => {
+  if (!isValidRiddleId(req.params.id)) {
+    return res.status(404).json({ ok: false, error: "Загадка не найдена" });
+  }
+
+  try {
+    const answer = db.prepare(`
+      SELECT answer_text
+      FROM riddle_answers
+      WHERE team_id = ? AND riddle_id = ?
+    `).get(req.teamId, req.params.id);
+
+    if (!answer) {
+      return res.status(404).json({ ok: false, error: "Ответ не найден" });
+    }
+
+    res.set("Cache-Control", "private, no-store");
+    res.json({ ok: true, text: answer.answer_text });
+  } catch (error) {
+    console.error("Ошибка получения ответа:", error);
+    res.status(500).json({ ok: false, error: "Не удалось загрузить ответ" });
+  }
+});
+
+app.get("/api/riddles/:id/answer/photo", requireTeam, (req, res) => {
+  if (!isValidRiddleId(req.params.id)) {
+    return res.status(404).json({ ok: false, error: "Загадка не найдена" });
+  }
+
+  try {
+    const answer = db.prepare(`
+      SELECT photo_path
+      FROM riddle_answers
+      WHERE team_id = ? AND riddle_id = ?
+    `).get(req.teamId, req.params.id);
+
+    if (!answer) {
+      return res.status(404).json({ ok: false, error: "Ответ не найден" });
+    }
+
+    if (!/^[a-f0-9]{48}\.(jpg|png|webp|heic|heif)$/.test(answer.photo_path)) {
+      return res.status(500).json({ ok: false, error: "Некорректный файл" });
+    }
+
+    const contentTypes = {
+      jpg: "image/jpeg",
+      png: "image/png",
+      webp: "image/webp",
+      heic: "image/heic",
+      heif: "image/heif"
+    };
+
+    const extension = path.extname(answer.photo_path).slice(1);
+    res.set("Content-Type", contentTypes[extension]);
+
+    res.set("Cache-Control", "private, no-store");
+    res.set("X-Content-Type-Options", "nosniff");
+
+    res.sendFile(
+      path.join(__dirname, "uploads", answer.photo_path),
+      (error) => {
+        if (error && !res.headersSent) {
+          res.status(404).json({ ok: false, error: "Фотография не найдена" });
+        }
+      }
+    );
+  } catch (error) {
+    console.error("Ошибка получения фотографии:", error);
+    res.status(500).json({ ok: false, error: "Не удалось загрузить фотографию" });
+  }
 });
 
 app.use("/api", (req, res) => res.status(404).json({ ok: false, error: "Не найдено" }));

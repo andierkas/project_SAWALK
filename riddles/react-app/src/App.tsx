@@ -1,15 +1,19 @@
 import { Link, Route, Routes, useParams } from "react-router-dom";
 import AnswerForm from "./AnswerForm";
 import BerealPage from "./BerealPage";
+import { useCallback, useEffect, useState } from "react";
+import SavedAnswer from "./SavedAnswer";
 import {
     categories,
     riddles,
     statusInfo,
-    testStatuses,
 } from "./riddles-data";
 import "./App.css";
 
-const statuses: Record<string, keyof typeof statusInfo> = testStatuses;
+type Status = keyof typeof statusInfo;
+type Statuses = Record<string, Status>;
+
+const API_BASE = `${window.location.protocol}//${window.location.hostname}:3000`;
 
 function CategoriesPage() {
     return (
@@ -72,7 +76,7 @@ function CategoriesPage() {
     );
 }
 
-function CategoryPage() {
+function CategoryPage({ statuses }: { statuses: Statuses }) {
     const { categoryId } = useParams();
     const category = categories.find((item) => item.id === categoryId);
 
@@ -125,7 +129,15 @@ function CategoryPage() {
     );
 }
 
-function RiddlePage() {
+function RiddlePage({
+    statuses,
+    onSent,
+    onConflict,
+}: {
+    statuses: Statuses;
+    onSent: (id: string) => void;
+    onConflict: () => void;
+}) {
     const { riddleId } = useParams();
     const riddle = riddles.find((item) => item.id === riddleId);
 
@@ -181,13 +193,15 @@ function RiddlePage() {
             </section>
 
             {alreadySent ? (
-                <p>
-                    <strong>
-                        Ответ уже отправлен, повторная отправка недоступна!
-                    </strong>
-                </p>
+                <SavedAnswer key={riddle.id} riddleId={riddle.id} />
             ) : (
-                <AnswerForm key={riddle.id} photoOnly={photoOnly} />
+                    <AnswerForm
+                        key={riddle.id}
+                        riddleId={riddle.id}
+                        photoOnly={photoOnly}
+                        onSent={() => onSent(riddle.id)}
+                        onConflict={onConflict}
+                    />
             )}
 
             <Link className="bereal-link" to="/quest/bereal">
@@ -207,11 +221,84 @@ function NotFoundPage() {
 }
 
 function App() {
+    const [statuses, setStatuses] = useState<Statuses | null>(null);
+    const [error, setError] = useState("");
+
+    const loadStatuses = useCallback(async () => {
+        setError("");
+
+        try {
+            const response = await fetch(`${API_BASE}/api/riddles/statuses`, {
+                credentials: "include",
+                cache: "no-store",
+            });
+
+            if (!response.ok) {
+                throw new Error(
+                    response.status === 401
+                        ? "Сессия закончилась. Войдите снова."
+                        : "Не удалось загрузить статусы."
+                );
+            }
+
+            const data = await response.json();
+            setStatuses(data.statuses);
+        } catch (err) {
+            setStatuses(null);
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Не удалось подключиться к серверу."
+            );
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadStatuses();
+    }, [loadStatuses]);
+
+    function markSent(id: string) {
+        setStatuses((current) => ({
+            ...current,
+            [id]: "sent",
+        }));
+    }
+
+    if (!statuses) {
+        return (
+            <main className="riddles-card">
+                {error ? (
+                    <>
+                        <p role="alert">{error}</p>
+                        <button type="button" onClick={() => void loadStatuses()}>
+                            Попробовать снова
+                        </button>
+                        <p><Link to="/login">Ко входу</Link></p>
+                    </>
+                ) : (
+                    <p>Загружаем статусы...</p>
+                )}
+            </main>
+        );
+    }
+
     return (
         <Routes>
             <Route index element={<CategoriesPage />} />
-            <Route path="categories/:categoryId" element={<CategoryPage />} />
-            <Route path="riddles/:riddleId" element={<RiddlePage />} />
+            <Route
+                path="categories/:categoryId"
+                element={<CategoryPage statuses={statuses} />}
+            />
+            <Route
+                path="riddles/:riddleId"
+                element={
+                    <RiddlePage
+                        statuses={statuses}
+                        onSent={markSent}
+                        onConflict={() => void loadStatuses()}
+                    />
+                }
+            />
             <Route path="bereal" element={<BerealPage />} />
             <Route path="*" element={<NotFoundPage />} />
         </Routes>
