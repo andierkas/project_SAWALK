@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Проверяющий — САВОК</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/reviewer.js" defer></script>
+</head>
+<body>
+    <main class="container">
+        <section class="card" id="loginCard">
+            <h2>Вход проверяющего</h2>
+
+            <form id="loginForm">
+                <p>
+                    <label>
+                        Логин:<br>
+                        <input
+                            name="login"
+                            type="text"
+                            autocomplete="username"
+                            required
+                        >
+                    </label>
+                </p>
+
+                <p>
+                    <label>
+                        Пароль:<br>
+                        <input
+                            name="password"
+                            type="password"
+                            autocomplete="current-password"
+                            required
+                        >
+                    </label>
+                </p>
+
+                <p id="loginError" class="form-error" role="alert" hidden></p>
+                <button type="submit" class="btn-submit">Войти</button>
+            </form>
+        </section>
+
+        <section class="card" id="panelCard" hidden>
+            <h2>Панель проверяющего</h2>
+            <p>Вы вошли как: <strong id="reviewerLogin"></strong></p>
+            <h3>Мои команды</h3>
+                <p id="teamsMessage" role="status">Загружаем команды…</p>
+                <ul id="reviewerTeams"></ul>
+                <button type="button" class="btn-retry" id="refreshTeamsBtn">
+                    Обновить команды
+                </button>
+                <p>Проверку ответов добавим позже</p>
+            <button type="button" class="btn-retry" id="logoutBtn">Выйти</button>
+        </section>
+    </main>
+</body>
+</html>

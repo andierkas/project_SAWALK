@@ -3,3 +3,5 @@ config.js
 teams.db
 teams.db-wal
 teams.db-shm
+
+/registration/test-reviewers.db*

@@ -91,6 +91,20 @@
             <button type="button" class="btn-retry" id="copyBtn">Скопировать</button>
         </div>
 
+        <div id="reviewerAssignment" hidden>
+            <h4 class="modal-subhead">Проверяющий</h4>
+            
+            <label class="reviewer-label" for="reviewerSelect">Назначить проверяющего:</label>
+            <select id="reviewerSelect" class="admin-select">
+                <option value="">Не назначен</option>
+            </select>
+            
+            <button type="button" class="btn-retry" id="saveReviewerBtn">
+                Сохранить
+            </button>
+            <p id="reviewerMessage" role="status"></p>
+        </div>
+
         <h4 class="modal-subhead">Состав</h4>
         <ul class="member-list" id="modalMembers"></ul>
     </div>
@@ -284,6 +298,7 @@
         const team = teams.find((t) => t.id === id);
         if (!team) return;
         currentId = id;
+        loadReviewerAssignment(team);
         credentials.hidden = true;
 
         modalTitle.textContent = team.team_name;
@@ -419,6 +434,81 @@
     refreshBtn.addEventListener("click", load);
     searchInput.addEventListener("input", render);
     statusFilter.addEventListener("change", render);
+
+    const reviewerAssignment = document.getElementById("reviewerAssignment");
+        const reviewerSelect = document.getElementById("reviewerSelect");
+        const saveReviewerBtn = document.getElementById("saveReviewerBtn");
+        const reviewerMessage = document.getElementById("reviewerMessage");
+
+        async function loadReviewerAssignment(team) {
+            reviewerAssignment.hidden = team.status !== "verified";
+            reviewerMessage.textContent = "";
+            saveReviewerBtn.disabled = true;
+            reviewerSelect.disabled = true;
+            reviewerSelect.replaceChildren(new Option("Загрузка…", ""));
+
+            if (team.status !== "verified") return;
+
+            try {
+                const [reviewersData, assignmentData] = await Promise.all([
+                    api("/api/admin/reviewers"),
+                    api("/api/admin/teams/" + team.id + "/reviewer")
+                ]);
+
+                if (currentId !== team.id) return;
+
+                reviewerSelect.replaceChildren(new Option("Не назначен", ""));
+
+                reviewersData.reviewers.forEach((reviewer) => {
+                    reviewerSelect.add(new Option(reviewer.login, String(reviewer.id)));
+                });
+
+                reviewerSelect.value = assignmentData.reviewerId === null
+                    ? ""
+                    : String(assignmentData.reviewerId);
+
+                reviewerSelect.disabled = false;
+                saveReviewerBtn.disabled = false;
+            } catch (error) {
+                if (currentId === team.id) {
+                    reviewerMessage.textContent = error.message;
+                }
+            }
+        }
+
+        saveReviewerBtn.addEventListener("click", async () => {
+            const teamId = currentId;
+            if (teamId === null) return;
+
+            saveReviewerBtn.disabled = true;
+            reviewerSelect.disabled = true;
+            reviewerMessage.textContent = "";
+
+            try {
+                await api("/api/admin/teams/" + teamId + "/reviewer", {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        reviewerId: reviewerSelect.value
+                            ? Number(reviewerSelect.value)
+                            : null
+                    })
+                });
+
+                if (currentId === teamId) {
+                    reviewerMessage.textContent = "Назначение сохранено.";
+                }
+            } catch (error) {
+                if (currentId === teamId) {
+                    reviewerMessage.textContent = error.message;
+                }
+            } finally {
+                if (currentId === teamId) {
+                    saveReviewerBtn.disabled = false;
+                    reviewerSelect.disabled = false;
+                }
+            }
+        });
 
     load();
 </script>

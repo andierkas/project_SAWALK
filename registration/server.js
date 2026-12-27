@@ -8,6 +8,8 @@ const app = express();
 const PORT = config.port || 3000;
 const cors = require("cors");
 
+const fs = require("fs");
+
 app.use(
   cors({
     origin: true,
@@ -15,7 +17,12 @@ app.use(
   })
 );
 
-const db = new Database(path.join(__dirname, "teams.db"));
+const dbPath = process.env.DB_PATH
+  ? path.resolve(__dirname, process.env.DB_PATH)
+  : path.join(__dirname, "teams.db");
+
+const db = new Database(dbPath);
+console.log(`База данных: ${dbPath}`);
 db.pragma("journal_mode = WAL");
 
 db.exec(`
@@ -55,6 +62,14 @@ addColumn("password_hash", "password_hash TEXT");
 addColumn("verified_at", "verified_at TEXT");
 
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_teams_login ON teams(login) WHERE login IS NOT NULL");
+
+db.pragma("foreign_keys = ON");
+
+const reviewerSchema = fs.readFileSync(
+  path.join(__dirname, "reviewer-schema.sql"),
+  "utf8"
+);
+db.exec(reviewerSchema);
 
 app.use(express.json({ limit: "64kb" }));
 app.use(express.static(path.join(__dirname, "public")));
@@ -178,7 +193,14 @@ function createSession(data) {
 }
 
 function getSession(req, type) {
-  const cookieName = type === "admin" ? "admin_session" : "team_session";
+  const cookieNames = {
+    admin: "admin_session",
+    team: "team_session",
+    reviewer: "reviewer_session"
+  };
+  const cookieName = cookieNames[type];
+  if (!cookieName) return null;
+
   const token = parseCookies(req)[cookieName];
   if (!token) return null;
   const session = sessions.get(token);
@@ -444,6 +466,152 @@ app.post("/api/logout", (req, res) => {
   if (session) sessions.delete(session.token);
   setCookie(res, "team_session", "", 0);
   res.json({ ok: true });
+});
+
+app.post("/api/reviewer/login", (req, res) => {
+  const key = "reviewer:" + req.ip;
+
+  if (tooManyAttempts(key)) {
+    return res.status(429).json({
+      ok: false,
+      error: "Слишком много попыток. Подожди 10 минут."
+    });
+  }
+
+  const login = str((req.body || {}).login).toLowerCase();
+  const password = str((req.body || {}).password);
+
+  const reviewer = db.prepare(
+    "SELECT id, login, password_hash FROM reviewers WHERE login = ?"
+  ).get(login);
+
+  if (!reviewer || !checkPassword(password, reviewer.password_hash)) {
+    return res.status(401).json({
+      ok: false,
+      error: "Неверный логин или пароль"
+    });
+  }
+
+  attempts.delete(key);
+
+  const token = createSession({
+    type: "reviewer",
+    reviewerId: reviewer.id
+  });
+
+  setCookie(res, "reviewer_session", token, Math.floor(TTL / 1000));
+  res.json({ ok: true, reviewer: { id: reviewer.id, login: reviewer.login } });
+});
+
+app.get("/api/reviewer/me", (req, res) => {
+  const session = getSession(req, "reviewer");
+
+  if (!session) {
+    return res.status(401).json({
+      ok: false,
+      error: "Требуется вход проверяющего"
+    });
+  }
+
+  const reviewer = db.prepare(
+    "SELECT id, login FROM reviewers WHERE id = ?"
+  ).get(session.reviewerId);
+
+  if (!reviewer) {
+    sessions.delete(session.token);
+    setCookie(res, "reviewer_session", "", 0);
+    return res.status(401).json({ ok: false, error: "Доступ отозван" });
+  }
+
+  res.json({ ok: true, reviewer });
+});
+
+app.post("/api/reviewer/logout", (req, res) => {
+  const session = getSession(req, "reviewer");
+  if (session) sessions.delete(session.token);
+
+  setCookie(res, "reviewer_session", "", 0);
+  res.json({ ok: true });
+});
+
+app.get("/api/admin/reviewers", requireAdmin, (req, res) => {
+  const reviewers = db.prepare(
+    "SELECT id, login FROM reviewers ORDER BY login"
+  ).all();
+
+  res.json({ ok: true, reviewers });
+});
+
+app.put("/api/admin/teams/:id/reviewer", requireAdmin, (req, res) => {
+  const team = readTeam(req, res);
+  if (!team) return;
+
+  const reviewerId = req.body?.reviewerId;
+
+  if (reviewerId === null) {
+    db.prepare("DELETE FROM team_reviewers WHERE team_id = ?").run(team.id);
+    return res.json({ ok: true });
+  }
+
+  if (team.status !== "verified") {
+    return res.status(400).json({
+      ok: false,
+      error: "Назначить проверяющего можно только одобренной команде"
+    });
+  }
+
+  if (!Number.isInteger(reviewerId) || reviewerId < 1) {
+    return res.status(400).json({ ok: false, error: "Некорректный проверяющий" });
+  }
+
+  const reviewer = db.prepare(
+    "SELECT id FROM reviewers WHERE id = ?"
+  ).get(reviewerId);
+
+  if (!reviewer) {
+    return res.status(404).json({ ok: false, error: "Проверяющий не найден" });
+  }
+
+  db.prepare(`
+    INSERT INTO team_reviewers (team_id, reviewer_id)
+    VALUES (?, ?)
+    ON CONFLICT(team_id) DO UPDATE SET reviewer_id = excluded.reviewer_id
+  `).run(team.id, reviewerId);
+
+  res.json({ ok: true });
+});
+
+app.get("/api/reviewer/teams", (req, res) => {
+  const session = getSession(req, "reviewer");
+
+  if (!session) {
+    return res.status(401).json({
+      ok: false,
+      error: "Требуется вход проверяющего"
+    });
+  }
+
+  const teams = db.prepare(`
+    SELECT teams.id, teams.team_name
+    FROM teams
+    JOIN team_reviewers ON team_reviewers.team_id = teams.id
+    JOIN reviewers ON reviewers.id = team_reviewers.reviewer_id
+    WHERE reviewers.id = ? AND teams.status = 'verified'
+    ORDER BY teams.team_name
+  `).all(session.reviewerId);
+
+  res.json({ ok: true, teams });
+});
+
+app.get("/api/admin/teams/:id/reviewer", requireAdmin, (req, res) => {
+  const team = readTeam(req, res);
+  if (!team) return;
+
+  const assignment = db.prepare(
+    "SELECT reviewer_id FROM team_reviewers WHERE team_id = ?"
+  ).get(team.id);
+
+  res.json({ ok: true, reviewerId: assignment?.reviewer_id ?? null });
 });
 
 app.use("/api", (req, res) => res.status(404).json({ ok: false, error: "Не найдено" }));

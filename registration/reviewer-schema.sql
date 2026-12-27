@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS reviewers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    login TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    password_hash TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS team_reviewers (
+    team_id INTEGER PRIMARY KEY,
+    reviewer_id INTEGER NOT NULL,
+    FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
+    FOREIGN KEY (reviewer_id) REFERENCES reviewers(id)
+); 

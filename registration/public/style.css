@@ -885,3 +885,6 @@ a.btn-retry { text-decoration: none; }
   .admin-input, .admin-select, .admin-toolbar .btn-retry { flex: 1 1 100%; }
 }
 
+.reviewer-label {
+    margin-right: 8px;
+}
