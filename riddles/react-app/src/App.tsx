@@ -1,4 +1,4 @@
-import { Link, Route, Routes, useParams } from "react-router-dom";
+import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
 import AnswerForm from "./AnswerForm";
 import BerealPage from "./BerealPage";
 import { useCallback, useEffect, useState } from "react";
@@ -220,6 +220,84 @@ function NotFoundPage() {
     );
 }
 
+function BerealNotice() {
+    const location = useLocation();
+    const [active, setActive] = useState<{
+        id: number;
+        endsAt: number;
+        clockOffset: number;
+    } | null>(null);
+    const [now, setNow] = useState(Date.now());
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function checkBereal() {
+            try {
+                const response = await fetch(`${API_BASE}/api/bereal/current`, {
+                    credentials: "include",
+                    cache: "no-store",
+                });
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+
+                if (cancelled) return;
+
+                if (data.event?.active) {
+                    setActive({
+                        id: data.event.id,
+                        endsAt: data.event.endsAt,
+                        clockOffset: data.serverTime - Date.now(),
+                    });
+                } else {
+                    setActive(null);
+                }
+            } catch {
+                if (!cancelled) setActive(null);
+            }
+        }
+
+        void checkBereal();
+
+        const polling = window.setInterval(() => void checkBereal(), 5000);
+        const timer = window.setInterval(() => setNow(Date.now()), 1000);
+
+        return () => {
+            cancelled = true;
+            window.clearInterval(polling);
+            window.clearInterval(timer);
+        };
+    }, []);
+
+    if (!active || location.pathname.replace(/\/+$/, "") === "/quest/bereal") {
+        return null;
+    }
+
+    const remaining = Math.max(
+        0,
+        active.endsAt - (now + active.clockOffset)
+    );
+
+    if (remaining === 0) return null;
+
+    const totalSeconds = Math.ceil(remaining / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const timer = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+
+    return (
+        <div className="bereal-notice" role="status">
+            <div className="bereal-notice-info">
+                <strong>Бирил №{active.id} активен!</strong>
+                <Link to="/quest/bereal">Открыть Бирил</Link>
+            </div>
+            <strong className="bereal-notice-timer">{timer}</strong>
+        </div>
+    );
+}
+
 function App() {
     const [statuses, setStatuses] = useState<Statuses | null>(null);
     const [error, setError] = useState("");
@@ -269,11 +347,33 @@ function App() {
             <main className="riddles-card">
                 {error ? (
                     <>
-                        <p role="alert">{error}</p>
-                        <button type="button" onClick={() => void loadStatuses()}>
+                        <button
+                            className="action-button"
+                            type="button"
+                            onClick={() => void loadStatuses()}
+                        >
                             Попробовать снова
                         </button>
-                        <p><Link to="/login">Ко входу</Link></p>
+
+                        <p>
+                            <Link className="back-link" to="/login">
+                                <svg
+                                    aria-hidden="true"
+                                    viewBox="0 0 24 24"
+                                    width="20"
+                                    height="20"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M19 12H5" />
+                                    <path d="m12 19-7-7 7-7" />
+                                </svg>
+                                Ко входу
+                            </Link>
+                        </p>
                     </>
                 ) : (
                     <p>Загружаем статусы...</p>
@@ -283,25 +383,28 @@ function App() {
     }
 
     return (
-        <Routes>
-            <Route index element={<CategoriesPage />} />
-            <Route
-                path="categories/:categoryId"
-                element={<CategoryPage statuses={statuses} />}
-            />
-            <Route
-                path="riddles/:riddleId"
-                element={
-                    <RiddlePage
-                        statuses={statuses}
-                        onSent={markSent}
-                        onConflict={() => void loadStatuses()}
-                    />
-                }
-            />
-            <Route path="bereal" element={<BerealPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <>
+            <BerealNotice />
+            <Routes>
+                <Route index element={<CategoriesPage />} />
+                <Route
+                    path="categories/:categoryId"
+                    element={<CategoryPage statuses={statuses} />}
+                />
+                <Route
+                    path="riddles/:riddleId"
+                    element={
+                        <RiddlePage
+                            statuses={statuses}
+                            onSent={markSent}
+                            onConflict={() => void loadStatuses()}
+                        />
+                    }
+                />
+                <Route path="bereal" element={<BerealPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+        </>
     );
 }
 

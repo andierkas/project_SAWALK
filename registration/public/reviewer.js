@@ -17,6 +17,232 @@ const answersList = document.getElementById("answersList");
 const riddleGroups = document.getElementById("riddleGroups");
 const refreshAnswersBtn = document.getElementById("refreshAnswersBtn");
 
+const berealMessage = document.getElementById("berealMessage");
+const startBerealBtn = document.getElementById("startBerealBtn");
+const refreshBerealBtn = document.getElementById("refreshBerealBtn");
+
+const berealReference = document.getElementById("berealReference");
+const referenceFileName = document.getElementById("referenceFileName");
+const referencePreview = document.getElementById("referencePreview");
+const referencePreviewMessage = document.getElementById("referencePreviewMessage");
+const removeReferenceBtn = document.getElementById("removeReferenceBtn");
+
+let referencePreviewUrl = null;
+let referencePreviewVersion = 0;
+
+function clearReferencePreview() {
+    referencePreviewVersion += 1;
+
+    if (referencePreviewUrl) {
+        URL.revokeObjectURL(referencePreviewUrl);
+        referencePreviewUrl = null;
+    }
+
+    referencePreview.removeAttribute("src");
+    referencePreview.hidden = true;
+    referencePreviewMessage.textContent = "";
+    referencePreviewMessage.hidden = true;
+    referenceFileName.textContent = "Фотография не выбрана";
+    removeReferenceBtn.hidden = true;
+}
+
+function clearReference() {
+    berealReference.value = "";
+    clearReferencePreview();
+}
+
+berealReference.addEventListener("change", async () => {
+    clearReferencePreview();
+
+    const photo = berealReference.files?.[0];
+    if (!photo) return;
+
+    const version = referencePreviewVersion;
+
+    referenceFileName.textContent = photo.name;
+    removeReferenceBtn.hidden = false;
+    referencePreviewMessage.textContent = "Подготавливаем предпросмотр…";
+    referencePreviewMessage.hidden = false;
+
+    try {
+        let preview = photo;
+
+        const isHeic = /\.(heic|heif)$/i.test(photo.name)
+            || ["image/heic", "image/heif"].includes(photo.type.toLowerCase());
+
+        if (isHeic) {
+            const { heicTo } = await import("/vendor/heic-to/heic-to.js");
+
+            preview = await heicTo({
+                blob: photo,
+                type: "image/jpeg",
+                quality: 0.8
+            });
+        }
+
+        if (version !== referencePreviewVersion) return;
+
+        referencePreviewUrl = URL.createObjectURL(preview);
+        referencePreview.src = referencePreviewUrl;
+        referencePreview.hidden = false;
+        referencePreviewMessage.hidden = true;
+    } catch {
+        if (version !== referencePreviewVersion) return;
+
+        referencePreviewMessage.textContent =
+            "Не удалось подготовить предпросмотр фотографии.";
+    }
+});
+
+referencePreview.addEventListener("error", () => {
+    referencePreview.hidden = true;
+    referencePreviewMessage.textContent = "Не удалось показать фотографию.";
+    referencePreviewMessage.hidden = false;
+});
+
+removeReferenceBtn.addEventListener("click", clearReference);
+
+let berealLoading = false;
+
+let activeBereal = null;
+
+function updateBerealTimer() {
+    if (!activeBereal) return;
+
+    const remaining = Math.max(
+        0,
+        activeBereal.endsAt - (Date.now() + activeBereal.clockOffset)
+    );
+
+    const totalSeconds = Math.ceil(remaining / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const timer = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+
+    berealMessage.textContent =
+        `Бирил №${activeBereal.id} активен. Осталось: ${timer}. Запущено: ${activeBereal.count} из 5.`;
+
+    if (remaining === 0) {
+        activeBereal = null;
+        void loadBereal();
+    }
+}
+
+window.setInterval(updateBerealTimer, 1000);
+
+async function loadBereal() {
+    try {
+        const response = await fetch("/api/reviewer/bereal", {
+            cache: "no-store"
+        });
+
+        if (response.status === 401) {
+            showLogin("Сессия истекла. Войди снова.");
+            return;
+        }
+
+        if (!response.ok) throw new Error();
+
+        const data = await response.json();
+        const active = data.events.find((event) => event.ends_at > data.serverTime);
+
+        if (active) {
+            activeBereal = {
+                id: active.id,
+                endsAt: active.ends_at,
+                count: data.events.length,
+                clockOffset: data.serverTime - Date.now()
+            };
+
+            startBerealBtn.disabled = true;
+            updateBerealTimer();
+        } else {
+            activeBereal = null;
+
+            if (data.events.length >= 5) {
+                berealMessage.textContent = "Все пять Бирилов уже запущены.";
+                startBerealBtn.disabled = true;
+            } else {
+                berealMessage.textContent = `Запущено Бирилов: ${data.events.length} из 5. Следующий: №${data.events.length + 1}.`;
+                startBerealBtn.disabled = berealLoading;
+            }
+        }
+    } catch {
+        berealMessage.textContent = "Не удалось загрузить информацию о Бирилах.";
+        startBerealBtn.disabled = true;
+    }
+}
+
+startBerealBtn.addEventListener("click", async () => {
+    if (berealLoading) return;
+
+    const photo = berealReference.files?.[0];
+
+    if (!photo) {
+        alert("Сначала выбери эталонную фотографию!");
+        return;
+    }
+
+    if (photo.size > 15 * 1024 * 1024) {
+        alert("Размер фотографии не должен превышать 15 МБ");
+        return;
+    }
+
+    const confirmed = window.confirm(
+        "Запустить следующий Бирил для всех команд? Отменить запуск будет нельзя!"
+    );
+
+    if (!confirmed) return;
+
+    berealLoading = true;
+    startBerealBtn.disabled = true;
+    berealMessage.textContent = "Запускаем Бирил…";
+
+    try {
+        const formData = new FormData();
+        formData.append("photo", photo);
+
+        const response = await fetch("/api/reviewer/bereal/start", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (response.status === 401) {
+            showLogin("Сессия истекла. Войди снова");
+            return;
+        }
+
+        if (!response.ok) {
+            alert(data.error || "Не удалось запустить Бирил");
+        }
+
+        if (response.ok) {
+            clearReference();
+        }
+        
+    } catch {
+        alert("Не удалось связаться с сервером. Обнови информацию о Бирилах");
+    } finally {
+        berealLoading = false;
+
+        if (!panelCard.hidden) {
+            void loadBereal();
+        }
+    }
+});
+
+refreshBerealBtn.addEventListener("click", () => {
+    void loadBereal();
+});
+
+window.setInterval(() => {
+    if (!panelCard.hidden) {
+        void loadBereal();
+    }
+}, 10000);
+
 let currentTeamId = null;
 let requestVersion = 0;
 let photoUrls = [];
@@ -53,6 +279,7 @@ function showPanel(reviewer) {
     panelCard.hidden = false;
     reviewerLogin.textContent = reviewer.login;
     void loadTeams();
+    void loadBereal();
 }
 
 async function loadTeams() {
@@ -87,7 +314,11 @@ async function loadTeams() {
             button.className = "btn-retry";
             button.textContent = team.team_name;
             button.addEventListener("click", () => {
-                void loadAnswers(team.id, team.team_name);
+                if (currentTeamId === team.id) {
+                    clearAnswers();
+                } else {
+                    void loadAnswers(team.id, team.team_name);
+                }
             });
 
             item.appendChild(button);
@@ -103,7 +334,8 @@ function riddleName(id) {
     const names = {
         regular: "Обычная загадка",
         partner: "Партнёрская загадка",
-        graffiti: "Граффити"
+        graffiti: "Граффити",
+        bereal: "Бирил"
     };
 
     return `${names[category] || "Загадка"} №${number}`;
@@ -165,8 +397,12 @@ async function saveScore(teamId, riddleId, score, message, buttons, onSaved) {
     message.textContent = "Сохраняем оценку…";
 
     try {
+        const scoreUrl = riddleId.startsWith("bereal-")
+            ? `/api/reviewer/teams/${teamId}/bereal-answers/${riddleId.split("-")[1]}/score`
+            : `/api/reviewer/teams/${teamId}/answers/${encodeURIComponent(riddleId)}/score`;
+
         const response = await fetch(
-            `/api/reviewer/teams/${teamId}/answers/${encodeURIComponent(riddleId)}/score`,
+            scoreUrl,
             {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
@@ -197,6 +433,51 @@ async function saveScore(teamId, riddleId, score, message, buttons, onSaved) {
         buttons.forEach((button) => {
             button.disabled = false;
         });
+    }
+}
+
+async function loadBerealPhoto(url, container, version, teamId) {
+    container.textContent = "Загружаем фотографию…";
+
+    try {
+        const response = await fetch(url, { cache: "no-store" });
+
+        if (response.status === 401) {
+            showLogin("Сессия истекла. Войди снова.");
+            return;
+        }
+
+        if (!response.ok) throw new Error();
+
+        let photo = await response.blob();
+        const type = photo.type.toLowerCase();
+
+        if (type === "image/heic" || type === "image/heif") {
+            const { heicTo } = await import("/vendor/heic-to/heic-to.js");
+
+            photo = await heicTo({
+                blob: photo,
+                type: "image/jpeg",
+                quality: 0.8
+            });
+        }
+
+        if (version !== requestVersion || teamId !== currentTeamId) return;
+
+        const objectUrl = URL.createObjectURL(photo);
+        photoUrls.push(objectUrl);
+
+        const image = document.createElement("img");
+        image.src = objectUrl;
+        image.alt = "Фотография Бирила";
+        image.style.maxWidth = "100%";
+        image.style.maxHeight = "500px";
+
+        container.replaceChildren(image);
+    } catch {
+        if (version === requestVersion && teamId === currentTeamId) {
+            container.textContent = "Не удалось загрузить фотографию.";
+        }
     }
 }
 
@@ -262,7 +543,35 @@ function renderAnswer(teamId, answer, version, onSaved) {
         oneButton
     );
 
-    void loadPhoto(teamId, answer.riddle_id, photoContainer, version);
+    if (answer.riddle_id.startsWith("bereal-")) {
+        const eventId = answer.riddle_id.split("-")[1];
+        const referenceTitle = document.createElement("h4");
+        const referenceContainer = document.createElement("div");
+        const answerTitle = document.createElement("h4");
+
+        referenceTitle.textContent = "Эталонная фотография";
+        answerTitle.textContent = "Фотография команды";
+
+        card.insertBefore(referenceTitle, photoContainer);
+        card.insertBefore(referenceContainer, photoContainer);
+        card.insertBefore(answerTitle, photoContainer);
+
+        void loadBerealPhoto(
+            `/api/reviewer/bereal/${eventId}/reference`,
+            referenceContainer,
+            version,
+            teamId
+        );
+
+        void loadBerealPhoto(
+            `/api/reviewer/teams/${teamId}/bereal-answers/${eventId}/photo`,
+            photoContainer,
+            version,
+            teamId
+        );
+    } else {
+        void loadPhoto(teamId, answer.riddle_id, photoContainer, version);
+    }
     return card;
 }
 
@@ -295,7 +604,32 @@ async function loadAnswers(teamId, teamName, preferredRiddleId = null) {
 
         const data = await response.json();
 
+        const berealResponse = await fetch(
+            `/api/reviewer/teams/${teamId}/bereal-answers`
+        );
+
         if (version !== requestVersion) return;
+
+        if (berealResponse.status === 401) {
+            showLogin("Сессия истекла. Войди снова.");
+            return;
+        }
+
+        if (!berealResponse.ok) {
+            throw new Error("Не удалось загрузить ответы на Бирилы.");
+        }
+
+        const berealData = await berealResponse.json();
+
+        if (version !== requestVersion) return;
+
+        data.answers.push(
+            ...berealData.answers.map((answer) => ({
+                riddle_id: `bereal-${answer.event_id}`,
+                answer_text: null,
+                score: answer.score
+            }))
+        );
 
         if (!data.answers.length) {
             answersMessage.textContent = "Команда пока не отправила ответы.";
@@ -307,7 +641,8 @@ async function loadAnswers(teamId, teamName, preferredRiddleId = null) {
         const categories = [
             { id: "regular", title: "Обычные загадки" },
             { id: "partner", title: "Партнёрские загадки" },
-            { id: "graffiti", title: "Граффити" }
+            { id: "graffiti", title: "Граффити" },
+            { id: "bereal", title: "Бирилы" }
         ];
 
         const buttonsById = new Map();
@@ -451,6 +786,8 @@ async function checkSession() {
         showLogin("Не удалось подключиться к серверу.");
     }
 }
+
+refreshTeamsBtn.addEventListener("click", loadTeams);
 
 refreshAnswersBtn.addEventListener("click", () => {
     if (currentTeamId !== null) {

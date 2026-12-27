@@ -939,3 +939,136 @@ a.btn-retry { text-decoration: none; }
     outline: 3px solid var(--purple-deep);
     outline-offset: 2px;
 }
+
+.reference-picker {
+    margin: 16px 0;
+}
+
+.reference-picker__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.reference-picker__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.reference-picker__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    background: var(--lilac-chip);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.reference-picker__button:hover {
+    background: var(--lime);
+}
+
+.reference-picker__input:focus-visible + .reference-picker__button {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+}
+
+#referenceFileName {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.reference-picker__preview {
+    display: block;
+    max-width: 100%;
+    max-height: 350px;
+    margin: 14px 0;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    object-fit: contain;
+}
+
+.results-section {
+    margin-top: 32px;
+}
+
+.results-wrapper {
+    max-width: 100%;
+    margin-top: 16px;
+    overflow-x: auto;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+}
+
+.results-table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+.results-table th,
+.results-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--ink);
+    text-align: center;
+    font-size: 13px;
+}
+
+.results-table thead th {
+    background: var(--lime);
+    font-weight: 900;
+}
+
+.results-table tbody th {
+    text-align: left;
+}
+
+.results-table tbody tr:nth-child(even) {
+    background: var(--lilac-row);
+}
+
+.results-table tbody tr:last-child th,
+.results-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.reviewer-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.reviewer-header .btn-retry {
+    flex: none;
+    margin-top: 0;
+}
+
+.reviewer-block {
+    margin: 20px 0;
+    padding: 18px;
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+    background: var(--lilac-row);
+}
+
+.reviewer-block h3:first-child {
+    margin-top: 0;
+}
+
+#answersSection {
+    margin-top: 24px;
+}

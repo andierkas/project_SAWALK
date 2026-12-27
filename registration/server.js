@@ -78,6 +78,20 @@ const answerSchema = fs.readFileSync(
 );
 db.exec(answerSchema);
 
+const berealSchema = fs.readFileSync(
+  path.join(__dirname, "bereal-schema.sql"),
+  "utf8"
+);
+db.exec(berealSchema);
+
+const berealEventColumns = db.prepare(
+  "PRAGMA table_info(bereal_events)"
+).all().map((column) => column.name);
+
+if (!berealEventColumns.includes("reference_photo_path")) {
+  db.exec("ALTER TABLE bereal_events ADD COLUMN reference_photo_path TEXT");
+}
+
 app.use(express.json({ limit: "64kb" }));
 
 app.use(
@@ -999,6 +1013,538 @@ app.put(
     }
   }
 );
+
+const BEREAL_DURATION = 5 * 60 * 1000;
+const BEREAL_COUNT = 5;
+
+const startNextBereal = db.transaction((reviewerId, referencePhotoPath) => {
+  const now = Date.now();
+
+  const active = db.prepare(`
+    SELECT id FROM bereal_events
+    WHERE ends_at > ?
+    LIMIT 1
+  `).get(now);
+
+  if (active) {
+    return { error: "Сейчас уже идёт Бирил" };
+  }
+
+  const latest = db.prepare(`
+    SELECT id FROM bereal_events
+    ORDER BY id DESC
+    LIMIT 1
+  `).get();
+
+  const nextId = (latest?.id ?? 0) + 1;
+
+  if (nextId > BEREAL_COUNT) {
+    return { error: "Все пять Бирилов уже запущены" };
+  }
+
+  const endsAt = now + BEREAL_DURATION;
+
+  db.prepare(`
+  INSERT INTO bereal_events (
+    id, started_at, ends_at, started_by, reference_photo_path
+  )
+  VALUES (?, ?, ?, ?, ?)
+  `).run(nextId, now, endsAt, reviewerId, referencePhotoPath);
+
+  return { id: nextId, startedAt: now, endsAt };
+});
+
+app.get("/api/reviewer/bereal", requireReviewer, (req, res) => {
+  try {
+    const events = db.prepare(`
+      SELECT id, started_at, ends_at
+      FROM bereal_events
+      ORDER BY id
+    `).all();
+
+    res.set("Cache-Control", "private, no-store");
+    res.json({ ok: true, events, serverTime: Date.now() });
+  } catch (error) {
+    console.error("Ошибка получения Бирилов:", error);
+    res.status(500).json({ ok: false, error: "Не удалось загрузить Бирилы" });
+  }
+});
+
+app.post("/api/reviewer/bereal/start", requireReviewer, (req, res) => {
+  answerUpload(req, res, async (uploadError) => {
+    if (uploadError) {
+      return res.status(400).json({
+        ok: false,
+        error: uploadError.code === "LIMIT_FILE_SIZE"
+          ? "Размер фотографии не должен превышать 15 МиБ"
+          : "Не удалось принять фотографию"
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        ok: false,
+        error: "Выберите эталонную фотографию"
+      });
+    }
+
+    let savedPath = null;
+
+    try {
+      const { fileTypeFromBuffer } = await import("file-type");
+      const fileType = await fileTypeFromBuffer(req.file.buffer);
+      const extension = fileType && allowedPhotoTypes.get(fileType.mime);
+
+      if (!extension) {
+        return res.status(400).json({
+          ok: false,
+          error: "Разрешены фотографии JPEG, PNG, WebP и HEIC/HEIF"
+        });
+      }
+
+      const uploadDir = path.join(__dirname, "uploads");
+      await fs.promises.mkdir(uploadDir, { recursive: true });
+
+      const fileName = `${crypto.randomBytes(24).toString("hex")}.${extension}`;
+      const filePath = path.join(uploadDir, fileName);
+
+      await fs.promises.writeFile(filePath, req.file.buffer, { flag: "wx" });
+      savedPath = filePath;
+
+      const result = startNextBereal.immediate(req.reviewerId, fileName);
+
+      if (result.error) {
+        await fs.promises.unlink(savedPath).catch(() => {});
+        savedPath = null;
+
+        return res.status(409).json({ ok: false, error: result.error });
+      }
+
+      res.status(201).json({ ok: true, event: result });
+    } catch (error) {
+      if (savedPath) {
+        await fs.promises.unlink(savedPath).catch(() => {});
+      }
+
+      console.error("Ошибка запуска Бирила:", error);
+      res.status(500).json({ ok: false, error: "Не удалось запустить Бирил" });
+    }
+  });
+});
+
+app.post("/api/bereal/:id/answer", requireTeam, (req, res) => {
+  const eventId = Number(req.params.id);
+
+  if (!Number.isInteger(eventId) || eventId < 1 || eventId > BEREAL_COUNT) {
+    return res.status(404).json({ ok: false, error: "Бирил не найден" });
+  }
+
+  answerUpload(req, res, async (uploadError) => {
+    if (uploadError) {
+      if (uploadError.code === "LIMIT_FILE_SIZE") {
+        return res.status(400).json({
+          ok: false,
+          error: "Размер фотографии не должен превышать 15 МиБ"
+        });
+      }
+
+      return res.status(400).json({
+        ok: false,
+        error: "Не удалось принять фотографию"
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ ok: false, error: "Выберите фотографию" });
+    }
+
+    let savedPath = null;
+
+    try {
+      const { fileTypeFromBuffer } = await import("file-type");
+      const fileType = await fileTypeFromBuffer(req.file.buffer);
+      const extension = fileType && allowedPhotoTypes.get(fileType.mime);
+
+      if (!extension) {
+        return res.status(400).json({
+          ok: false,
+          error: "Разрешены фотографии JPEG, PNG, WebP и HEIC/HEIF"
+        });
+      }
+
+      const uploadDir = path.join(__dirname, "uploads");
+      await fs.promises.mkdir(uploadDir, { recursive: true });
+
+      const fileName = `${crypto.randomBytes(24).toString("hex")}.${extension}`;
+      const filePath = path.join(uploadDir, fileName);
+
+      await fs.promises.writeFile(filePath, req.file.buffer, { flag: "wx" });
+      savedPath = filePath;
+
+      const now = Date.now();
+
+      const result = db.prepare(`
+        INSERT INTO bereal_answers (event_id, team_id, photo_path, submitted_at)
+        SELECT id, ?, ?, ?
+        FROM bereal_events
+        WHERE id = ? AND started_at <= ? AND ends_at > ?
+      `).run(req.teamId, fileName, now, eventId, now, now);
+
+      if (!result.changes) {
+        await fs.promises.unlink(savedPath).catch(() => {});
+        savedPath = null;
+
+        return res.status(409).json({
+          ok: false,
+          error: "Бирил не активен или время отправки закончилось"
+        });
+      }
+
+      res.status(201).json({ ok: true, status: "sent" });
+    } catch (error) {
+      if (savedPath) {
+        await fs.promises.unlink(savedPath).catch(() => {});
+      }
+
+      if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+        return res.status(409).json({
+          ok: false,
+          error: "Команда уже отправила ответ на этот Бирил"
+        });
+      }
+
+      console.error("Ошибка сохранения Бирила:", error);
+      res.status(500).json({ ok: false, error: "Не удалось сохранить ответ" });
+    }
+  });
+});
+
+function sendBerealReference(req, res) {
+  const eventId = Number(req.params.id);
+
+  if (!Number.isInteger(eventId) || eventId < 1 || eventId > BEREAL_COUNT) {
+    return res.status(404).json({ ok: false, error: "Бирил не найден" });
+  }
+
+  try {
+    const event = db.prepare(`
+      SELECT reference_photo_path
+      FROM bereal_events
+      WHERE id = ?
+    `).get(eventId);
+
+    if (!event || !event.reference_photo_path) {
+      return res.status(404).json({ ok: false, error: "Эталон не найден" });
+    }
+
+    const fileName = event.reference_photo_path;
+
+    if (!/^[a-f0-9]{48}\.(jpg|png|webp|heic|heif)$/.test(fileName)) {
+      return res.status(500).json({ ok: false, error: "Некорректный файл" });
+    }
+
+    const contentTypes = {
+      jpg: "image/jpeg",
+      png: "image/png",
+      webp: "image/webp",
+      heic: "image/heic",
+      heif: "image/heif"
+    };
+
+    const extension = path.extname(fileName).slice(1);
+
+    res.set("Content-Type", contentTypes[extension]);
+    res.set("Cache-Control", "private, no-store");
+    res.set("X-Content-Type-Options", "nosniff");
+
+    res.sendFile(path.join(__dirname, "uploads", fileName), (error) => {
+      if (error && !res.headersSent) {
+        res.status(404).json({ ok: false, error: "Фотография не найдена" });
+      }
+    });
+  } catch (error) {
+    console.error("Ошибка получения эталона:", error);
+    res.status(500).json({ ok: false, error: "Не удалось загрузить эталон" });
+  }
+}
+
+app.get("/api/bereal/:id/reference", requireTeam, sendBerealReference);
+
+app.get(
+  "/api/reviewer/bereal/:id/reference",
+  requireReviewer,
+  sendBerealReference
+);
+
+app.get(
+  "/api/reviewer/teams/:teamId/bereal-answers",
+  requireReviewer,
+  requireAssignedTeam,
+  (req, res) => {
+    try {
+      const answers = db.prepare(`
+        SELECT event_id, score, reviewed_at
+        FROM bereal_answers
+        WHERE team_id = ?
+        ORDER BY event_id
+      `).all(req.assignedTeam.id);
+
+      res.set("Cache-Control", "private, no-store");
+      res.json({ ok: true, answers });
+    } catch (error) {
+      console.error("Ошибка получения ответов на Бирил:", error);
+      res.status(500).json({ ok: false, error: "Не удалось загрузить ответы" });
+    }
+  }
+);
+
+app.get(
+  "/api/reviewer/teams/:teamId/bereal-answers/:eventId/photo",
+  requireReviewer,
+  requireAssignedTeam,
+  (req, res) => {
+    const eventId = Number(req.params.eventId);
+
+    if (!Number.isInteger(eventId) || eventId < 1 || eventId > BEREAL_COUNT) {
+      return res.status(404).json({ ok: false, error: "Бирил не найден" });
+    }
+
+    try {
+      const answer = db.prepare(`
+        SELECT photo_path
+        FROM bereal_answers
+        WHERE team_id = ? AND event_id = ?
+      `).get(req.assignedTeam.id, eventId);
+
+      if (!answer) {
+        return res.status(404).json({ ok: false, error: "Ответ не найден" });
+      }
+
+      const fileName = answer.photo_path;
+
+      if (!/^[a-f0-9]{48}\.(jpg|png|webp|heic|heif)$/.test(fileName)) {
+        return res.status(500).json({ ok: false, error: "Некорректный файл" });
+      }
+
+      const contentTypes = {
+        jpg: "image/jpeg",
+        png: "image/png",
+        webp: "image/webp",
+        heic: "image/heic",
+        heif: "image/heif"
+      };
+
+      const extension = path.extname(fileName).slice(1);
+
+      res.set("Content-Type", contentTypes[extension]);
+      res.set("Cache-Control", "private, no-store");
+      res.set("X-Content-Type-Options", "nosniff");
+
+      res.sendFile(path.join(__dirname, "uploads", fileName), (error) => {
+        if (error && !res.headersSent) {
+          res.status(404).json({ ok: false, error: "Фотография не найдена" });
+        }
+      });
+    } catch (error) {
+      console.error("Ошибка получения фото Бирила:", error);
+      res.status(500).json({ ok: false, error: "Не удалось загрузить фотографию" });
+    }
+  }
+);
+
+app.put(
+  "/api/reviewer/teams/:teamId/bereal-answers/:eventId/score",
+  requireReviewer,
+  requireAssignedTeam,
+  (req, res) => {
+    const eventId = Number(req.params.eventId);
+    const score = req.body?.score;
+
+    if (!Number.isInteger(eventId) || eventId < 1 || eventId > BEREAL_COUNT) {
+      return res.status(404).json({ ok: false, error: "Бирил не найден" });
+    }
+
+    if (score !== 0 && score !== 1) {
+      return res.status(400).json({ ok: false, error: "Оценка должна быть 0 или 1" });
+    }
+
+    try {
+      const result = db.prepare(`
+        UPDATE bereal_answers
+        SET score = ?, reviewed_by = ?, reviewed_at = ?
+        WHERE team_id = ? AND event_id = ?
+      `).run(score, req.reviewerId, Date.now(), req.assignedTeam.id, eventId);
+
+      if (!result.changes) {
+        return res.status(404).json({ ok: false, error: "Ответ не найден" });
+      }
+
+      res.json({ ok: true, score });
+    } catch (error) {
+      console.error("Ошибка сохранения оценки Бирила:", error);
+      res.status(500).json({ ok: false, error: "Не удалось сохранить оценку" });
+    }
+  }
+);
+
+app.get("/api/bereal/current", requireTeam, (req, res) => {
+  try {
+    const now = Date.now();
+
+    const event = db.prepare(`
+      SELECT id, started_at, ends_at
+      FROM bereal_events
+      ORDER BY id DESC
+      LIMIT 1
+    `).get();
+
+    res.set("Cache-Control", "private, no-store");
+
+    if (!event) {
+      return res.json({ ok: true, event: null, serverTime: now });
+    }
+
+    const answer = db.prepare(`
+      SELECT reviewed_at
+      FROM bereal_answers
+      WHERE event_id = ? AND team_id = ?
+    `).get(event.id, req.teamId);
+
+    res.json({
+      ok: true,
+      serverTime: now,
+      event: {
+        id: event.id,
+        startedAt: event.started_at,
+        endsAt: event.ends_at,
+        active: event.ends_at > now,
+        status: !answer
+          ? "not-sent"
+          : answer.reviewed_at === null
+            ? "sent"
+            : "checked"
+      }
+    });
+  } catch (error) {
+    console.error("Ошибка получения Бирила:", error);
+    res.status(500).json({ ok: false, error: "Не удалось загрузить Бирил" });
+  }
+});
+
+app.get("/api/bereal/:id/answer/photo", requireTeam, (req, res) => {
+  const eventId = Number(req.params.id);
+
+  if (!Number.isInteger(eventId) || eventId < 1 || eventId > BEREAL_COUNT) {
+    return res.status(404).json({ ok: false, error: "Бирил не найден" });
+  }
+
+  try {
+    const answer = db.prepare(`
+      SELECT photo_path
+      FROM bereal_answers
+      WHERE event_id = ? AND team_id = ?
+    `).get(eventId, req.teamId);
+
+    if (!answer) {
+      return res.status(404).json({ ok: false, error: "Ответ не найден" });
+    }
+
+    const fileName = answer.photo_path;
+
+    if (!/^[a-f0-9]{48}\.(jpg|png|webp|heic|heif)$/.test(fileName)) {
+      return res.status(500).json({ ok: false, error: "Некорректный файл" });
+    }
+
+    const contentTypes = {
+      jpg: "image/jpeg",
+      png: "image/png",
+      webp: "image/webp",
+      heic: "image/heic",
+      heif: "image/heif"
+    };
+
+    const extension = path.extname(fileName).slice(1);
+
+    res.set("Content-Type", contentTypes[extension]);
+    res.set("Cache-Control", "private, no-store");
+    res.set("X-Content-Type-Options", "nosniff");
+
+    res.sendFile(path.join(__dirname, "uploads", fileName), (error) => {
+      if (error && !res.headersSent) {
+        res.status(404).json({ ok: false, error: "Фотография не найдена" });
+      }
+    });
+  } catch (error) {
+    console.error("Ошибка получения фото Бирила:", error);
+    res.status(500).json({ ok: false, error: "Не удалось загрузить фотографию" });
+  }
+});
+
+function sendResults(req, res) {
+  try {
+    const teams = db.prepare(`
+      SELECT id, team_name
+      FROM teams
+      WHERE status = 'verified'
+      ORDER BY team_name, id
+    `).all();
+
+    const riddleAnswers = db.prepare(`
+      SELECT riddle_answers.team_id, riddle_answers.riddle_id, riddle_answers.score
+      FROM riddle_answers
+      JOIN teams ON teams.id = riddle_answers.team_id
+      WHERE teams.status = 'verified'
+    `).all();
+
+    const berealAnswers = db.prepare(`
+      SELECT bereal_answers.team_id, bereal_answers.event_id, bereal_answers.score
+      FROM bereal_answers
+      JOIN teams ON teams.id = bereal_answers.team_id
+      WHERE teams.status = 'verified'
+    `).all();
+
+    const results = teams.map((team) => ({
+      id: team.id,
+      name: team.team_name,
+      total: 0,
+      answers: {}
+    }));
+
+    const byId = new Map(results.map((team) => [team.id, team]));
+
+    for (const answer of riddleAnswers) {
+      const team = byId.get(answer.team_id);
+      if (!team) continue;
+
+      team.answers[answer.riddle_id] = answer.score;
+
+      if (answer.score !== null) {
+        team.total += answer.score;
+      }
+    }
+
+    for (const answer of berealAnswers) {
+      const team = byId.get(answer.team_id);
+      if (!team) continue;
+
+      team.answers[`bereal-${answer.event_id}`] = answer.score;
+
+      if (answer.score !== null) {
+        team.total += answer.score;
+      }
+    }
+    results.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, "ru"));
+
+    res.set("Cache-Control", "private, no-store");
+    res.json({ ok: true, results });
+  } catch (error) {
+    console.error("Ошибка получения результатов:", error);
+    res.status(500).json({ ok: false, error: "Не удалось загрузить результаты" });
+  }
+}
+
+app.get("/api/admin/results", requireAdmin, sendResults);
+app.get("/api/reviewer/results", requireReviewer, sendResults);
 
 app.use("/api", (req, res) => res.status(404).json({ ok: false, error: "Не найдено" }));
 

@@ -70,6 +70,19 @@
             </table>
         </div>
 
+        <section class="results-section" data-results-url="/api/admin/results">
+            <h3>Результаты команд</h3>
+            <button type="button" class="btn-retry results-refresh">Загрузить результаты</button>
+            <p>— не отправлено · ? ожидает проверки · 0 или 1 — оценка</p>
+            <p class="results-message" role="status"></p>
+            <div class="results-wrapper" hidden>
+                <table class="results-table">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
         <p><a class="btn-retry" href="/">Вернуться к форме</a></p>
     </section>
 </div>
@@ -512,6 +525,6 @@
 
     load();
 </script>
-
+<script src="/results.js"></script>
 </body>
 </html>
