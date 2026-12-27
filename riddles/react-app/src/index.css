@@ -1,0 +1,128 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap");
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    margin: 0;
+    font-family: "Montserrat", "Segoe UI", Verdana, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #201933;
+    background-color: #b490f0;
+    background-image:
+        repeating-linear-gradient(
+            45deg,
+            rgba(255, 255, 255, 0.09) 0 2px,
+            transparent 2px 120px
+        ),
+        repeating-linear-gradient(
+            -45deg,
+            rgba(255, 255, 255, 0.09) 0 2px,
+            transparent 2px 120px
+        ),
+        radial-gradient(
+            85% 55% at 88% 97%,
+            rgba(235, 108, 145, 0.32),
+            transparent 62%
+        ),
+        radial-gradient(
+            130% 105% at 50% 36%,
+            #9f7de0 0%,
+            #b490f0 55%,
+            #cbaef8 100%
+        );
+    background-attachment: fixed;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+        url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 2C55.5 30.5 69.5 44.5 98 50 69.5 55.5 55.5 69.5 50 98 44.5 69.5 30.5 55.5 2 50 30.5 44.5 44.5 30.5 50 2Z' fill='%23D8E430' stroke='%23201933' stroke-width='5' stroke-linejoin='round'/></svg>"),
+        url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 2C55.5 30.5 69.5 44.5 98 50 69.5 55.5 55.5 69.5 50 98 44.5 69.5 30.5 55.5 2 50 30.5 44.5 44.5 30.5 50 2Z' fill='%23FFFFFF'/></svg>"),
+        url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 2C55.5 30.5 69.5 44.5 98 50 69.5 55.5 55.5 69.5 50 98 44.5 69.5 30.5 55.5 2 50 30.5 44.5 44.5 30.5 50 2Z' fill='%23D8E430' stroke='%23201933' stroke-width='5' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-size: 92px, 56px, 68px;
+    background-position: 6% 7%, 93% 11%, 90% 85%;
+}
+
+body::after {
+    content: "";
+    position: fixed;
+    top: -170px;
+    right: -150px;
+    z-index: -1;
+    width: 480px;
+    height: 480px;
+    border: 3px dashed rgba(216, 228, 48, 0.7);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+::selection {
+    color: #201933;
+    background-color: #d8e430;
+}
+
+:focus-visible {
+    outline: 3px solid #201933;
+    outline-offset: 3px;
+}
+
+#root {
+    display: flex;
+    min-height: 100vh;
+    padding: 40px 20px;
+}
+
+@media (max-width: 620px) {
+    #root {
+        padding: 100px 14px 90px;
+    }
+
+    .riddles-card {
+        padding: 20px 14px;
+    }
+
+    .riddles-card h1 {
+        font-size: 17px;
+    }
+
+    body::before {
+        background-size: 48px, 34px, 42px;
+        background-position:
+            20px 24px,
+            calc(100% - 24px) 28px,
+            calc(100% - 24px) calc(100% - 24px);
+    }
+
+    body::after {
+        top: 8px;
+        right: 8px;
+        width: 76px;
+        height: 76px;
+        border-width: 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+    }
+}
