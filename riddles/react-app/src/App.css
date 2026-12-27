@@ -336,3 +336,28 @@
 .remove-photo-button:hover {
     background-color: #f18eaa;
 }
+
+.quest-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.profile-icon-link {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    color: #201933;
+    background-color: #fff;
+    border: 2.5px solid #201933;
+    border-radius: 50%;
+    text-decoration: none;
+}
+
+.profile-icon-link:hover {
+    color: #201933;
+    background-color: #d8e430;
+}
