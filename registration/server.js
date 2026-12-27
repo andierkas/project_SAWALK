@@ -79,9 +79,13 @@ const answerSchema = fs.readFileSync(
 db.exec(answerSchema);
 
 app.use(express.json({ limit: "64kb" }));
-app.use(express.static(path.join(__dirname, "public")));
 
-/* ---------------- утилиты ---------------- */
+app.use(
+  "/vendor/heic-to",
+  express.static(path.join(__dirname, "node_modules", "heic-to", "dist"))
+);
+
+app.use(express.static(path.join(__dirname, "public")));
 
 const str = (v) => String(v == null ? "" : v).trim();
 
@@ -832,6 +836,169 @@ app.get("/api/riddles/:id/answer/photo", requireTeam, (req, res) => {
     res.status(500).json({ ok: false, error: "Не удалось загрузить фотографию" });
   }
 });
+
+function requireReviewer(req, res, next) {
+  const session = getSession(req, "reviewer");
+
+  if (!session) {
+    return res.status(401).json({
+      ok: false,
+      error: "Требуется вход проверяющего"
+    });
+  }
+
+  const reviewer = db.prepare(
+    "SELECT id FROM reviewers WHERE id = ?"
+  ).get(session.reviewerId);
+
+  if (!reviewer) {
+    sessions.delete(session.token);
+    setCookie(res, "reviewer_session", "", 0);
+    return res.status(401).json({ ok: false, error: "Доступ отозван" });
+  }
+
+  req.reviewerId = reviewer.id;
+  next();
+}
+
+function requireAssignedTeam(req, res, next) {
+  const teamId = Number(req.params.teamId);
+
+  if (!Number.isSafeInteger(teamId) || teamId < 1) {
+    return res.status(404).json({ ok: false, error: "Команда не найдена" });
+  }
+
+  const team = db.prepare(`
+    SELECT teams.id, teams.team_name
+    FROM teams
+    JOIN team_reviewers ON team_reviewers.team_id = teams.id
+    WHERE teams.id = ?
+      AND team_reviewers.reviewer_id = ?
+      AND teams.status = 'verified'
+  `).get(teamId, req.reviewerId);
+
+  if (!team) {
+    return res.status(404).json({ ok: false, error: "Команда не найдена" });
+  }
+
+  req.assignedTeam = team;
+  next();
+}
+
+app.get(
+  "/api/reviewer/teams/:teamId/answers",
+  requireReviewer,
+  requireAssignedTeam,
+  (req, res) => {
+    try {
+      const answers = db.prepare(`
+        SELECT riddle_id, answer_text, submitted_at, score, reviewed_at
+        FROM riddle_answers
+        WHERE team_id = ?
+        ORDER BY
+          CASE
+            WHEN riddle_id LIKE 'regular-%' THEN 1
+            WHEN riddle_id LIKE 'partner-%' THEN 2
+            ELSE 3
+          END,
+          CAST(substr(riddle_id, instr(riddle_id, '-') + 1) AS INTEGER)
+      `).all(req.assignedTeam.id);
+
+      res.set("Cache-Control", "private, no-store");
+      res.json({ ok: true, team: req.assignedTeam, answers });
+    } catch (error) {
+      console.error("Ошибка получения ответов:", error);
+      res.status(500).json({ ok: false, error: "Не удалось загрузить ответы" });
+    }
+  }
+);
+
+app.get(
+  "/api/reviewer/teams/:teamId/answers/:riddleId/photo",
+  requireReviewer,
+  requireAssignedTeam,
+  (req, res) => {
+    if (!isValidRiddleId(req.params.riddleId)) {
+      return res.status(404).json({ ok: false, error: "Загадка не найдена" });
+    }
+
+    try {
+      const answer = db.prepare(`
+        SELECT photo_path
+        FROM riddle_answers
+        WHERE team_id = ? AND riddle_id = ?
+      `).get(req.assignedTeam.id, req.params.riddleId);
+
+      if (!answer) {
+        return res.status(404).json({ ok: false, error: "Ответ не найден" });
+      }
+
+      if (!/^[a-f0-9]{48}\.(jpg|png|webp|heic|heif)$/.test(answer.photo_path)) {
+        return res.status(500).json({ ok: false, error: "Некорректный файл" });
+      }
+
+      const contentTypes = {
+        jpg: "image/jpeg",
+        png: "image/png",
+        webp: "image/webp",
+        heic: "image/heic",
+        heif: "image/heif"
+      };
+
+      const extension = path.extname(answer.photo_path).slice(1);
+
+      res.set("Content-Type", contentTypes[extension]);
+      res.set("Cache-Control", "private, no-store");
+      res.set("X-Content-Type-Options", "nosniff");
+
+      res.sendFile(
+        path.join(__dirname, "uploads", answer.photo_path),
+        (error) => {
+          if (error && !res.headersSent) {
+            res.status(404).json({ ok: false, error: "Фотография не найдена" });
+          }
+        }
+      );
+    } catch (error) {
+      console.error("Ошибка получения фотографии:", error);
+      res.status(500).json({ ok: false, error: "Не удалось загрузить фотографию" });
+    }
+  }
+);
+
+app.put(
+  "/api/reviewer/teams/:teamId/answers/:riddleId/score",
+  requireReviewer,
+  requireAssignedTeam,
+  (req, res) => {
+    if (!isValidRiddleId(req.params.riddleId)) {
+      return res.status(404).json({ ok: false, error: "Загадка не найдена" });
+    }
+
+    const score = req.body?.score;
+
+    if (score !== 0 && score !== 1) {
+      return res.status(400).json({ ok: false, error: "Оценка должна быть 0 или 1" });
+    }
+
+    try {
+      const result = db.prepare(`
+        UPDATE riddle_answers
+        SET score = ?, reviewed_by = ?, reviewed_at = datetime('now')
+        WHERE team_id = ? AND riddle_id = ?
+      `).run(score, req.reviewerId, req.assignedTeam.id, req.params.riddleId);
+
+      if (!result.changes) {
+        return res.status(404).json({ ok: false, error: "Ответ не найден" });
+      }
+
+      res.json({ ok: true, score });
+    } catch (error) {
+      console.error("Ошибка сохранения оценки:", error);
+      res.status(500).json({ ok: false, error: "Не удалось сохранить оценку" });
+    }
+  }
+);
 
 app.use("/api", (req, res) => res.status(404).json({ ok: false, error: "Не найдено" }));
 

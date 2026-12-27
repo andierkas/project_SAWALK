@@ -51,7 +51,15 @@
                 <button type="button" class="btn-retry" id="refreshTeamsBtn">
                     Обновить команды
                 </button>
-                <p>Проверку ответов добавим позже</p>
+                <section id="answersSection" hidden>
+                    <h3 id="selectedTeamName"></h3>
+                    <button type="button" class="btn-retry" id="refreshAnswersBtn">
+                        Обновить ответы команды
+                    </button>
+                    <div id="riddleGroups"></div>
+                    <p id="answersMessage" role="status"></p>
+                    <div id="answersList"></div>
+                </section>
             <button type="button" class="btn-retry" id="logoutBtn">Выйти</button>
         </section>
     </main>

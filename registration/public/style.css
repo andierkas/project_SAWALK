@@ -888,3 +888,54 @@ a.btn-retry { text-decoration: none; }
 .reviewer-label {
     margin-right: 8px;
 }
+
+.reviewer-riddle-group {
+    margin: 20px 0;
+}
+
+.reviewer-riddle-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.reviewer-riddle-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px;
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    background: var(--white);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: transform .15s ease, background-color .15s ease;
+}
+
+.reviewer-riddle-button:hover {
+    background: var(--lime-soft);
+    transform: translateY(-2px);
+}
+
+.reviewer-riddle-button:active {
+    transform: translate(1px, 1px);
+}
+
+.reviewer-riddle-button.is-checked {
+    background: var(--lime);
+}
+
+.reviewer-riddle-button.is-checked:hover {
+    background: var(--lime-soft);
+}
+
+.reviewer-riddle-button.is-selected {
+    outline: 3px solid var(--purple-deep);
+    outline-offset: 2px;
+}
