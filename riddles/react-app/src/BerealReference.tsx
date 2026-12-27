@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:3000`;
+const API_BASE = `${window.location.origin}`;
 
 function BerealReference({ eventId }: { eventId: number }) {
     const [url, setUrl] = useState<string | null>(null);

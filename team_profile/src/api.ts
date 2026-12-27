@@ -1,6 +1,6 @@
 import type { ProfileData, Team } from "./types";
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:3000`;
+const API_BASE = `${window.location.origin}`;
 
 export async function loadProfile(): Promise<ProfileData> {
   const res = await fetch(`${API_BASE}/api/me`, {

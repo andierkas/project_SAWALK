@@ -13,7 +13,7 @@ import "./App.css";
 type Status = keyof typeof statusInfo;
 type Statuses = Record<string, Status>;
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:3000`;
+const API_BASE = `${window.location.origin}`;
 
 function CategoriesPage() {
     return (

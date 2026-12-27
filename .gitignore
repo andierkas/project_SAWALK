@@ -6,3 +6,5 @@ teams.db-shm
 
 /registration/uploads/
 /registration/test-reviewers.db*
+
+/registration/test-reviewers-*.db*

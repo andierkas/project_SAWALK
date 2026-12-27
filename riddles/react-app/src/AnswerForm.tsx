@@ -8,7 +8,7 @@ type AnswerFormProps = {
     onConflict: () => void;
 };
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:3000`;
+const API_BASE = `${window.location.origin}`;
 
 function AnswerForm({
     riddleId,

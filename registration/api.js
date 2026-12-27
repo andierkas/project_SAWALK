@@ -4,14 +4,13 @@ const crypto = require("crypto");
 const Database = require("better-sqlite3");
 const config = require("./config");
 
-const app = express();
-const PORT = config.port || 3000;
+const router = express.Router();
 const cors = require("cors");
 
 const fs = require("fs");
 const multer = require("multer");
 
-app.use(
+router.use(
   cors({
     origin: true,
     credentials: true
@@ -92,14 +91,11 @@ if (!berealEventColumns.includes("reference_photo_path")) {
   db.exec("ALTER TABLE bereal_events ADD COLUMN reference_photo_path TEXT");
 }
 
-app.use(express.json({ limit: "64kb" }));
 
-app.use(
-  "/vendor/heic-to",
-  express.static(path.join(__dirname, "node_modules", "heic-to", "dist"))
-);
 
-app.use(express.static(path.join(__dirname, "public")));
+
+
+
 
 const str = (v) => String(v == null ? "" : v).trim();
 
@@ -286,7 +282,7 @@ function tooManyAttempts(key, limit = 8, windowMs = 10 * 60 * 1000) {
 
 /* ---------------- приём заявок (как было) ---------------- */
 
-app.post("/api/teams", (req, res) => {
+router.post("/teams", (req, res) => {
   try {
     const body = req.body || {};
     const missing = REQUIRED.filter((field) => !str(body[field]));
@@ -321,7 +317,7 @@ app.post("/api/teams", (req, res) => {
 
 /* ---------------- админка ---------------- */
 
-app.post("/api/admin/login", (req, res) => {
+router.post("/admin/login", (req, res) => {
   const key = "admin:" + req.ip;
   if (tooManyAttempts(key)) {
     return res.status(429).json({ ok: false, error: "Слишком много попыток. Подожди 10 минут." });
@@ -340,14 +336,14 @@ app.post("/api/admin/login", (req, res) => {
   res.json({ ok: true });
 });
 
-app.post("/api/admin/logout", (req, res) => {
+router.post("/admin/logout", (req, res) => {
   const session = getSession(req, "admin");
   if (session) sessions.delete(session.token);
   setCookie(res, "admin_session", "", 0);
   res.json({ ok: true });
 });
 
-app.get("/api/admin/teams", requireAdmin, (req, res) => {
+router.get("/admin/teams", requireAdmin, (req, res) => {
   try {
     const rows = db.prepare("SELECT * FROM teams ORDER BY id DESC").all();
     res.json(rows.map(publicTeam));
@@ -372,7 +368,7 @@ function readTeam(req, res) {
 }
 
 // Верификация: выдаём логин и пароль
-app.post("/api/admin/teams/:id/verify", requireAdmin, (req, res) => {
+router.post("/admin/teams/:id/verify", requireAdmin, (req, res) => {
   try {
     const team = readTeam(req, res);
     if (!team) return;
@@ -401,7 +397,7 @@ app.post("/api/admin/teams/:id/verify", requireAdmin, (req, res) => {
 });
 
 // Новый пароль (старый перестаёт работать)
-app.post("/api/admin/teams/:id/password", requireAdmin, (req, res) => {
+router.post("/admin/teams/:id/password", requireAdmin, (req, res) => {
   try {
     const team = readTeam(req, res);
     if (!team) return;
@@ -422,7 +418,7 @@ app.post("/api/admin/teams/:id/password", requireAdmin, (req, res) => {
 });
 
 // Снять верификацию: доступ отзывается
-app.post("/api/admin/teams/:id/unverify", requireAdmin, (req, res) => {
+router.post("/admin/teams/:id/unverify", requireAdmin, (req, res) => {
   try {
     const team = readTeam(req, res);
     if (!team) return;
@@ -441,7 +437,7 @@ app.post("/api/admin/teams/:id/unverify", requireAdmin, (req, res) => {
   }
 });
 
-app.delete("/api/admin/teams/:id", requireAdmin, (req, res) => {
+router.delete("/admin/teams/:id", requireAdmin, (req, res) => {
   try {
     const team = readTeam(req, res);
     if (!team) return;
@@ -457,7 +453,7 @@ app.delete("/api/admin/teams/:id", requireAdmin, (req, res) => {
 
 /* ---------------- вход команды ---------------- */
 
-app.post("/api/login", (req, res) => {
+router.post("/login", (req, res) => {
   const key = "team:" + req.ip;
   if (tooManyAttempts(key, 15)) {
     return res.status(429).json({ ok: false, error: "Слишком много попыток. Подожди 10 минут." });
@@ -478,7 +474,7 @@ app.post("/api/login", (req, res) => {
   res.json({ ok: true, team: publicTeam(team) });
 });
 
-app.get("/api/me", requireTeam, (req, res) => {
+router.get("/me", requireTeam, (req, res) => {
   const team = db.prepare("SELECT * FROM teams WHERE id = ?").get(req.teamId);
   if (!team || team.status !== "verified") {
     return res.status(401).json({ ok: false, error: "Доступ отозван" });
@@ -486,14 +482,14 @@ app.get("/api/me", requireTeam, (req, res) => {
   res.json({ ok: true, team: publicTeam(team) });
 });
 
-app.post("/api/logout", (req, res) => {
+router.post("/logout", (req, res) => {
   const session = getSession(req, "team");
   if (session) sessions.delete(session.token);
   setCookie(res, "team_session", "", 0);
   res.json({ ok: true });
 });
 
-app.post("/api/reviewer/login", (req, res) => {
+router.post("/reviewer/login", (req, res) => {
   const key = "reviewer:" + req.ip;
 
   if (tooManyAttempts(key)) {
@@ -528,7 +524,7 @@ app.post("/api/reviewer/login", (req, res) => {
   res.json({ ok: true, reviewer: { id: reviewer.id, login: reviewer.login } });
 });
 
-app.get("/api/reviewer/me", (req, res) => {
+router.get("/reviewer/me", (req, res) => {
   const session = getSession(req, "reviewer");
 
   if (!session) {
@@ -551,7 +547,7 @@ app.get("/api/reviewer/me", (req, res) => {
   res.json({ ok: true, reviewer });
 });
 
-app.post("/api/reviewer/logout", (req, res) => {
+router.post("/reviewer/logout", (req, res) => {
   const session = getSession(req, "reviewer");
   if (session) sessions.delete(session.token);
 
@@ -559,7 +555,7 @@ app.post("/api/reviewer/logout", (req, res) => {
   res.json({ ok: true });
 });
 
-app.get("/api/admin/reviewers", requireAdmin, (req, res) => {
+router.get("/admin/reviewers", requireAdmin, (req, res) => {
   const reviewers = db.prepare(
     "SELECT id, login FROM reviewers ORDER BY login"
   ).all();
@@ -567,7 +563,7 @@ app.get("/api/admin/reviewers", requireAdmin, (req, res) => {
   res.json({ ok: true, reviewers });
 });
 
-app.put("/api/admin/teams/:id/reviewer", requireAdmin, (req, res) => {
+router.put("/admin/teams/:id/reviewer", requireAdmin, (req, res) => {
   const team = readTeam(req, res);
   if (!team) return;
 
@@ -606,7 +602,7 @@ app.put("/api/admin/teams/:id/reviewer", requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-app.get("/api/reviewer/teams", (req, res) => {
+router.get("/reviewer/teams", (req, res) => {
   const session = getSession(req, "reviewer");
 
   if (!session) {
@@ -628,7 +624,7 @@ app.get("/api/reviewer/teams", (req, res) => {
   res.json({ ok: true, teams });
 });
 
-app.get("/api/admin/teams/:id/reviewer", requireAdmin, (req, res) => {
+router.get("/admin/teams/:id/reviewer", requireAdmin, (req, res) => {
   const team = readTeam(req, res);
   if (!team) return;
 
@@ -671,7 +667,7 @@ function isValidRiddleId(id) {
   return Number(match[2]) <= limits[match[1]];
 }
 
-app.post("/api/riddles/:id/answer", requireTeam, (req, res) => {
+router.post("/riddles/:id/answer", requireTeam, (req, res) => {
   answerUpload(req, res, async (uploadError) => {
     if (uploadError) {
       if (uploadError.code === "LIMIT_FILE_SIZE") {
@@ -758,7 +754,7 @@ app.post("/api/riddles/:id/answer", requireTeam, (req, res) => {
   });
 });
 
-app.get("/api/riddles/statuses", requireTeam, (req, res) => {
+router.get("/riddles/statuses", requireTeam, (req, res) => {
   try {
     const answers = db.prepare(`
       SELECT riddle_id, reviewed_at
@@ -779,7 +775,7 @@ app.get("/api/riddles/statuses", requireTeam, (req, res) => {
   }
 });
 
-app.get("/api/riddles/:id/answer", requireTeam, (req, res) => {
+router.get("/riddles/:id/answer", requireTeam, (req, res) => {
   if (!isValidRiddleId(req.params.id)) {
     return res.status(404).json({ ok: false, error: "Загадка не найдена" });
   }
@@ -803,7 +799,7 @@ app.get("/api/riddles/:id/answer", requireTeam, (req, res) => {
   }
 });
 
-app.get("/api/riddles/:id/answer/photo", requireTeam, (req, res) => {
+router.get("/riddles/:id/answer/photo", requireTeam, (req, res) => {
   if (!isValidRiddleId(req.params.id)) {
     return res.status(404).json({ ok: false, error: "Загадка не найдена" });
   }
@@ -899,8 +895,8 @@ function requireAssignedTeam(req, res, next) {
   next();
 }
 
-app.get(
-  "/api/reviewer/teams/:teamId/answers",
+router.get(
+  "/reviewer/teams/:teamId/answers",
   requireReviewer,
   requireAssignedTeam,
   (req, res) => {
@@ -927,8 +923,8 @@ app.get(
   }
 );
 
-app.get(
-  "/api/reviewer/teams/:teamId/answers/:riddleId/photo",
+router.get(
+  "/reviewer/teams/:teamId/answers/:riddleId/photo",
   requireReviewer,
   requireAssignedTeam,
   (req, res) => {
@@ -980,8 +976,8 @@ app.get(
   }
 );
 
-app.put(
-  "/api/reviewer/teams/:teamId/answers/:riddleId/score",
+router.put(
+  "/reviewer/teams/:teamId/answers/:riddleId/score",
   requireReviewer,
   requireAssignedTeam,
   (req, res) => {
@@ -1054,7 +1050,7 @@ const startNextBereal = db.transaction((reviewerId, referencePhotoPath) => {
   return { id: nextId, startedAt: now, endsAt };
 });
 
-app.get("/api/reviewer/bereal", requireReviewer, (req, res) => {
+router.get("/reviewer/bereal", requireReviewer, (req, res) => {
   try {
     const events = db.prepare(`
       SELECT id, started_at, ends_at
@@ -1070,7 +1066,7 @@ app.get("/api/reviewer/bereal", requireReviewer, (req, res) => {
   }
 });
 
-app.post("/api/reviewer/bereal/start", requireReviewer, (req, res) => {
+router.post("/reviewer/bereal/start", requireReviewer, (req, res) => {
   answerUpload(req, res, async (uploadError) => {
     if (uploadError) {
       return res.status(400).json({
@@ -1132,7 +1128,7 @@ app.post("/api/reviewer/bereal/start", requireReviewer, (req, res) => {
   });
 });
 
-app.post("/api/bereal/:id/answer", requireTeam, (req, res) => {
+router.post("/bereal/:id/answer", requireTeam, (req, res) => {
   const eventId = Number(req.params.id);
 
   if (!Number.isInteger(eventId) || eventId < 1 || eventId > BEREAL_COUNT) {
@@ -1268,16 +1264,16 @@ function sendBerealReference(req, res) {
   }
 }
 
-app.get("/api/bereal/:id/reference", requireTeam, sendBerealReference);
+router.get("/bereal/:id/reference", requireTeam, sendBerealReference);
 
-app.get(
-  "/api/reviewer/bereal/:id/reference",
+router.get(
+  "/reviewer/bereal/:id/reference",
   requireReviewer,
   sendBerealReference
 );
 
-app.get(
-  "/api/reviewer/teams/:teamId/bereal-answers",
+router.get(
+  "/reviewer/teams/:teamId/bereal-answers",
   requireReviewer,
   requireAssignedTeam,
   (req, res) => {
@@ -1298,8 +1294,8 @@ app.get(
   }
 );
 
-app.get(
-  "/api/reviewer/teams/:teamId/bereal-answers/:eventId/photo",
+router.get(
+  "/reviewer/teams/:teamId/bereal-answers/:eventId/photo",
   requireReviewer,
   requireAssignedTeam,
   (req, res) => {
@@ -1352,8 +1348,8 @@ app.get(
   }
 );
 
-app.put(
-  "/api/reviewer/teams/:teamId/bereal-answers/:eventId/score",
+router.put(
+  "/reviewer/teams/:teamId/bereal-answers/:eventId/score",
   requireReviewer,
   requireAssignedTeam,
   (req, res) => {
@@ -1387,7 +1383,7 @@ app.put(
   }
 );
 
-app.get("/api/bereal/current", requireTeam, (req, res) => {
+router.get("/bereal/current", requireTeam, (req, res) => {
   try {
     const now = Date.now();
 
@@ -1431,7 +1427,7 @@ app.get("/api/bereal/current", requireTeam, (req, res) => {
   }
 });
 
-app.get("/api/bereal/:id/answer/photo", requireTeam, (req, res) => {
+router.get("/bereal/:id/answer/photo", requireTeam, (req, res) => {
   const eventId = Number(req.params.id);
 
   if (!Number.isInteger(eventId) || eventId < 1 || eventId > BEREAL_COUNT) {
@@ -1543,13 +1539,27 @@ function sendResults(req, res) {
   }
 }
 
-app.get("/api/admin/results", requireAdmin, sendResults);
-app.get("/api/reviewer/results", requireReviewer, sendResults);
+router.get("/admin/results", requireAdmin, sendResults);
+router.get("/reviewer/results", requireReviewer, sendResults);
 
-app.use("/api", (req, res) => res.status(404).json({ ok: false, error: "Не найдено" }));
+router.get("/stats", (req, res) => {
+  try {
+    const row = db.prepare(`
+      SELECT COUNT(*) AS total,
+             SUM(CASE WHEN status = 'verified' THEN 1 ELSE 0 END) AS verified
+      FROM teams
+    `).get();
 
-app.listen(PORT, () => {
-  console.log(`Сервер запущен: http://localhost:${PORT}`);
-  console.log(`Админка: http://localhost:${PORT}/admin.html`);
-  console.log(`Вход команды: http://localhost:${PORT}/login.html`);
+    const total = row.total || 0;
+    const verified = row.verified || 0;
+
+    res.json({ ok: true, total, verified, pending: total - verified });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ ok: false, error: "Ошибка сервера" });
+  }
 });
+
+router.use((req, res) => res.status(404).json({ ok: false, error: "Не найдено" }));
+
+module.exports = router;

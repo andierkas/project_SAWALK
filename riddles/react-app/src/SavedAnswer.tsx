@@ -4,7 +4,7 @@ type SavedAnswerProps = {
     riddleId: string;
 };
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:3000`;
+const API_BASE = `${window.location.origin}`;
 
 function SavedAnswer({ riddleId }: SavedAnswerProps) {
     const [answer, setAnswer] = useState<{ text: string | null } | null>(null);

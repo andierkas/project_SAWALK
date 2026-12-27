@@ -4,7 +4,7 @@ import PhotoPreview from "./PhotoPreview";
 import BerealReference from "./BerealReference";
 import SavedBerealPhoto from "./SavedBerealPhoto";
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:3000`;
+const API_BASE = `${window.location.origin}`;
 const MAX_PHOTO_SIZE = 15 * 1024 * 1024;
 
 type BerealEvent = {

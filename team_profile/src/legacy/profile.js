@@ -99,7 +99,7 @@ function setupLogout() {
   const btn = el("logoutBtn");
   if (!btn) return;
   btn.addEventListener("click", async () => {
-    await fetch(`${window.location.protocol}//${window.location.hostname}:3000/api/logout`, {
+    await fetch(`${window.location.origin}/api/logout`, {
       method: "POST",
       credentials: "include"
     });
