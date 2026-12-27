@@ -20,6 +20,16 @@ app.use("/api", registrationApi);
 
 // 2) Разделы проекта
 app.use("/registration", express.static(REG_PUBLIC));
+
+app.use(
+  "/vendor/heic-to",
+  express.static(path.join(ROOT, "registration", "node_modules", "heic-to", "dist"))
+);
+
+app.get(
+  ["/admin.html", "/reviewer.html", "/reviewer.js", "/results.js"],
+  (req, res) => res.sendFile(path.join(REG_PUBLIC, path.basename(req.path)))
+);
 app.use("/riddles", express.static(path.join(ROOT, "riddles")));
 app.use("/answer", express.static(path.join(ROOT, "answer")));
 app.use("/gallery", express.static(path.join(ROOT, "gallery")));
@@ -44,6 +54,14 @@ app.get("/team_profile/profile.html", (req, res) => res.redirect(302, "/team_pro
 app.use("/team_profile", express.static(TP_DIST));
 app.use("/team_profile", express.static(TP_PUBLIC));
 app.use("/assets", express.static(path.join(TP_DIST, "assets")));
+
+app.use("/images", express.static(path.join(TP_DIST, "images")));
+
+app.get(["/quest", "/quest/*", "/login", "/profile"], (req, res, next) => {
+  const built = path.join(TP_DIST, "index.html");
+  if (fs.existsSync(built)) return res.sendFile(built);
+  next();
+});
 
 app.get("/team_profile/*", (req, res, next) => {
   if (path.extname(req.path)) return next();

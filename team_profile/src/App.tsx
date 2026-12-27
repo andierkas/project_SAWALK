@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import ProfileLayout from "./components/ProfileLayout";
 import { mountProfile } from "./legacy/profile.js";
 
-const API_BASE = `${window.location.protocol}//${window.location.hostname}:3000`;
+const API_BASE = `${window.location.origin}`;
 
 export default function App() {
   const navigate = useNavigate();

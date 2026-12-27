@@ -9,7 +9,7 @@ export default function QuestAccess() {
 
     useEffect(() => {
         const controller = new AbortController();
-        const apiBase = `${window.location.protocol}//${window.location.hostname}:3000`;
+        const apiBase = `${window.location.origin}`;
 
         async function checkAuth() {
             try {

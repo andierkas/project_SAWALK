@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Проверяющий — САВОК</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/reviewer.js" defer></script>
+</head>
+<body>
+    <main class="container">
+        <section class="card" id="loginCard">
+            <h2>Вход проверяющего</h2>
+
+            <form id="loginForm">
+                <p>
+                    <label>
+                        Логин:<br>
+                        <input
+                            name="login"
+                            type="text"
+                            autocomplete="username"
+                            required
+                        >
+                    </label>
+                </p>
+
+                <p>
+                    <label>
+                        Пароль:<br>
+                        <input
+                            name="password"
+                            type="password"
+                            autocomplete="current-password"
+                            required
+                        >
+                    </label>
+                </p>
+
+                <p id="loginError" class="form-error" role="alert" hidden></p>
+                <button type="submit" class="btn-submit">Войти</button>
+            </form>
+        </section>
+
+        <section class="card" id="panelCard" hidden>
+            <div class="reviewer-header">
+                <h2>Панель проверяющего</h2>
+                <button type="button" class="btn-retry" id="logoutBtn">Выйти</button>
+            </div>
+            <p>Вы вошли как: <strong id="reviewerLogin"></strong></p>
+            <section class="reviewer-block">
+                <h3>Бирилы</h3>
+                <p id="berealMessage" role="status">Загружаем информацию…</p>
+                <div class="reference-picker">
+                    <p><strong>Эталонная фотография:</strong></p>
+                
+                    <div class="reference-picker__row">
+                        <input id="berealReference" class="reference-picker__input" type="file"
+                            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
+                
+                        <label class="reference-picker__button" for="berealReference" aria-label="Выбрать эталонную фотографию"
+                            title="Выбрать фотографию">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 11.5 12.5 20a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8l8.5-8.5">
+                                </path>
+                            </svg>
+                        </label>
+                
+                        <span id="referenceFileName">Фотография не выбрана</span>
+                    </div>
+                
+                    <p id="referencePreviewMessage" role="status" hidden></p>
+                    <img id="referencePreview" class="reference-picker__preview" alt="Предпросмотр эталонной фотографии" hidden>
+                
+                    <button type="button" class="btn-danger" id="removeReferenceBtn" hidden>
+                        Удалить фотографию
+                    </button>
+                </div>
+                <button type="button" class="btn-retry" id="startBerealBtn" disabled>
+                    Запустить следующий Бирил
+                </button>
+            </section>
+            <section class="reviewer-block">
+                <h3>Мои команды</h3>
+                <p id="teamsMessage" role="status">Загружаем команды…</p>
+                <ul id="reviewerTeams"></ul>
+                <button type="button" class="btn-retry" id="refreshTeamsBtn">
+                    Обновить команды
+                </button>
+                <section id="answersSection" hidden>
+                    <h3 id="selectedTeamName"></h3>
+                    <button type="button" class="btn-retry" id="refreshAnswersBtn">
+                        Обновить ответы команды
+                    </button>
+                    <button type="button" class="btn-retry" id="refreshBerealBtn">
+                        Обновить Бирилы
+                    </button>
+                    <div id="riddleGroups"></div>
+                    <p id="answersMessage" role="status"></p>
+                    <div id="answersList"></div>
+                </section>
+            </section>
+
+            <section class="results-section reviewer-block" data-results-url="/api/reviewer/results">
+                <h3>Результаты всех команд</h3>
+                <button type="button" class="btn-retry results-refresh">Загрузить результаты</button>
+                <p class="results-message" role="status"></p>
+                <div class="results-wrapper" hidden>
+                    <table class="results-table">
+                        <thead></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </section>
+
+        </section>
+    </main>
+    <script src="/results.js"></script>
+</body>
+</html>

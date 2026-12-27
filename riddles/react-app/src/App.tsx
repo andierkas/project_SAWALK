@@ -1,15 +1,19 @@
-import { Link, Route, Routes, useParams } from "react-router-dom";
+import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
 import AnswerForm from "./AnswerForm";
 import BerealPage from "./BerealPage";
+import { useCallback, useEffect, useState } from "react";
+import SavedAnswer from "./SavedAnswer";
 import {
     categories,
     riddles,
     statusInfo,
-    testStatuses,
 } from "./riddles-data";
 import "./App.css";
 
-const statuses: Record<string, keyof typeof statusInfo> = testStatuses;
+type Status = keyof typeof statusInfo;
+type Statuses = Record<string, Status>;
+
+const API_BASE = `${window.location.origin}`;
 
 function CategoriesPage() {
     return (
@@ -72,7 +76,7 @@ function CategoriesPage() {
     );
 }
 
-function CategoryPage() {
+function CategoryPage({ statuses }: { statuses: Statuses }) {
     const { categoryId } = useParams();
     const category = categories.find((item) => item.id === categoryId);
 
@@ -125,7 +129,15 @@ function CategoryPage() {
     );
 }
 
-function RiddlePage() {
+function RiddlePage({
+    statuses,
+    onSent,
+    onConflict,
+}: {
+    statuses: Statuses;
+    onSent: (id: string) => void;
+    onConflict: () => void;
+}) {
     const { riddleId } = useParams();
     const riddle = riddles.find((item) => item.id === riddleId);
 
@@ -181,13 +193,15 @@ function RiddlePage() {
             </section>
 
             {alreadySent ? (
-                <p>
-                    <strong>
-                        Ответ уже отправлен, повторная отправка недоступна!
-                    </strong>
-                </p>
+                <SavedAnswer key={riddle.id} riddleId={riddle.id} />
             ) : (
-                <AnswerForm key={riddle.id} photoOnly={photoOnly} />
+                    <AnswerForm
+                        key={riddle.id}
+                        riddleId={riddle.id}
+                        photoOnly={photoOnly}
+                        onSent={() => onSent(riddle.id)}
+                        onConflict={onConflict}
+                    />
             )}
 
             <Link className="bereal-link" to="/quest/bereal">
@@ -206,15 +220,191 @@ function NotFoundPage() {
     );
 }
 
-function App() {
+function BerealNotice() {
+    const location = useLocation();
+    const [active, setActive] = useState<{
+        id: number;
+        endsAt: number;
+        clockOffset: number;
+    } | null>(null);
+    const [now, setNow] = useState(Date.now());
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function checkBereal() {
+            try {
+                const response = await fetch(`${API_BASE}/api/bereal/current`, {
+                    credentials: "include",
+                    cache: "no-store",
+                });
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+
+                if (cancelled) return;
+
+                if (data.event?.active) {
+                    setActive({
+                        id: data.event.id,
+                        endsAt: data.event.endsAt,
+                        clockOffset: data.serverTime - Date.now(),
+                    });
+                } else {
+                    setActive(null);
+                }
+            } catch {
+                if (!cancelled) setActive(null);
+            }
+        }
+
+        void checkBereal();
+
+        const polling = window.setInterval(() => void checkBereal(), 5000);
+        const timer = window.setInterval(() => setNow(Date.now()), 1000);
+
+        return () => {
+            cancelled = true;
+            window.clearInterval(polling);
+            window.clearInterval(timer);
+        };
+    }, []);
+
+    if (!active || location.pathname.replace(/\/+$/, "") === "/quest/bereal") {
+        return null;
+    }
+
+    const remaining = Math.max(
+        0,
+        active.endsAt - (now + active.clockOffset)
+    );
+
+    if (remaining === 0) return null;
+
+    const totalSeconds = Math.ceil(remaining / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const timer = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+
     return (
-        <Routes>
-            <Route index element={<CategoriesPage />} />
-            <Route path="categories/:categoryId" element={<CategoryPage />} />
-            <Route path="riddles/:riddleId" element={<RiddlePage />} />
-            <Route path="bereal" element={<BerealPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <div className="bereal-notice" role="status">
+            <div className="bereal-notice-info">
+                <strong>Бирил №{active.id} активен!</strong>
+                <Link to="/quest/bereal">Открыть Бирил</Link>
+            </div>
+            <strong className="bereal-notice-timer">{timer}</strong>
+        </div>
+    );
+}
+
+function App() {
+    const [statuses, setStatuses] = useState<Statuses | null>(null);
+    const [error, setError] = useState("");
+
+    const loadStatuses = useCallback(async () => {
+        setError("");
+
+        try {
+            const response = await fetch(`${API_BASE}/api/riddles/statuses`, {
+                credentials: "include",
+                cache: "no-store",
+            });
+
+            if (!response.ok) {
+                throw new Error(
+                    response.status === 401
+                        ? "Сессия закончилась. Войдите снова."
+                        : "Не удалось загрузить статусы."
+                );
+            }
+
+            const data = await response.json();
+            setStatuses(data.statuses);
+        } catch (err) {
+            setStatuses(null);
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Не удалось подключиться к серверу."
+            );
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadStatuses();
+    }, [loadStatuses]);
+
+    function markSent(id: string) {
+        setStatuses((current) => ({
+            ...current,
+            [id]: "sent",
+        }));
+    }
+
+    if (!statuses) {
+        return (
+            <main className="riddles-card">
+                {error ? (
+                    <>
+                        <button
+                            className="action-button"
+                            type="button"
+                            onClick={() => void loadStatuses()}
+                        >
+                            Попробовать снова
+                        </button>
+
+                        <p>
+                            <Link className="back-link" to="/login">
+                                <svg
+                                    aria-hidden="true"
+                                    viewBox="0 0 24 24"
+                                    width="20"
+                                    height="20"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M19 12H5" />
+                                    <path d="m12 19-7-7 7-7" />
+                                </svg>
+                                Ко входу
+                            </Link>
+                        </p>
+                    </>
+                ) : (
+                    <p>Загружаем статусы...</p>
+                )}
+            </main>
+        );
+    }
+
+    return (
+        <>
+            <BerealNotice />
+            <Routes>
+                <Route index element={<CategoriesPage />} />
+                <Route
+                    path="categories/:categoryId"
+                    element={<CategoryPage statuses={statuses} />}
+                />
+                <Route
+                    path="riddles/:riddleId"
+                    element={
+                        <RiddlePage
+                            statuses={statuses}
+                            onSent={markSent}
+                            onConflict={() => void loadStatuses()}
+                        />
+                    }
+                />
+                <Route path="bereal" element={<BerealPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+        </>
     );
 }
 
