@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бирил — САВОК</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="bereal.js" defer></script>
+</head>
+<body>
+    <main>
+        <a class="back-link" href="index.html">К категориям загадок</a>
+
+        <h1>Бирил</h1>
+
+        <p id="bereal-message" role="status">Бирил пока недоступен!</p>
+
+        <section id="bereal-active" hidden>
+            <h2>Бирил активен!</h2>
+            <p>Осталось времени: <strong id="bereal-timer">05:00</strong></p>
+
+            <form>
+                <div class="photo-picker">
+                    <input
+                    type="file"
+                    id="bereal-photo"
+                    name="photo"
+                    accept="image/*"
+                    class="photo-input"
+                    aria-label="Выбрать фотографию"
+                    required
+                    >
+                    
+                    <label class="photo-button" for="bereal-photo">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
+                            <path
+                            d="M21 11.5 12.5 20a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8l8.5-8.5"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            />
+                        </svg>
+                    </label>
+                    
+                    <span id="photo-name" aria-live="polite">Фотография не выбрана</span>
+                </div>
+
+                <img
+                id="photo-preview"
+                class="photo-preview"
+                alt="Предпросмотр выбранной фотографии"
+                hidden
+                >
+
+                <button type="button" id="remove-photo" hidden>
+                    Удалить фотографию
+                </button>
+
+                <button type="submit" disabled>Отправить фотографию</button>
+            </form>
+
+            <p>Отправка фотографии пока недоступна</p>
+        </section>
+
+        <p>У команды будет всего 5 минут на отправку фотографии!</p>
+
+        <button type="button" id="test-start">Тест: запустить Бирил</button>
+    </main>
+</body>
+</html>
