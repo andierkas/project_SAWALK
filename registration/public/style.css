@@ -757,11 +757,21 @@ a.btn-logout { text-decoration: none; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-start;
   gap: 12px;
   margin: 20px 0 0;
   padding: 0;
   background: none;
   border: 0;
+}
+
+.card form > p.form-actions .btn-submit,
+.card form > p.form-actions .btn-retry {
+  min-height: 48px;
+}
+
+.card form > p.form-actions .btn-retry {
+  margin-top: 0;
 }
 
 .btn-submit {
