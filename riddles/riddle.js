@@ -22,11 +22,18 @@ else {
     statusElement.textContent = currentStatus.text;
     statusElement.className = `status ${currentStatus.className}`;
 
+    const answerForm = document.getElementById("answer-form");
     const answerMessage = document.getElementById("answer-message");
-    if (statusKey === "sent" || statusKey === "checked") {
-        answerMessage.textContent = "Ответ уже отправлен. Повторная отправка недоступна.";
-    } else {
-        answerMessage.textContent = "Форма отправки ответа пока недоступна.";
+    const textField = document.getElementById("answer-text-field");
+    const answerText = document.getElementById("answer-text");
+    
+    const alreadySent = statusKey === "sent" || statusKey === "checked";
+    answerForm.hidden = alreadySent;
+    answerMessage.hidden = !alreadySent;
+    
+    if (riddle.category === "graffiti") {
+        textField.hidden = true;
+        answerText.required = false;
     }
 
     const text = document.getElementById("riddle-text");
