@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>САВОК · квест по городу</title>
+    <meta name="description" content="САВОК — квест по городу: головоломки об интересных местах Перми. Команды от 4 до 6 человек.">
+    <link rel="stylesheet" href="/registration/style.css">
+
+    <style>
+        html { scroll-behavior: smooth; }
+
+        body::before {
+            background-image:
+                url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpath%20d='M50%202C55.5%2030.5%2069.5%2044.5%2098%2050%2069.5%2055.5%2055.5%2069.5%2050%2098%2044.5%2069.5%2030.5%2055.5%202%2050%2030.5%2044.5%2044.5%2030.5%2050%202Z'%20fill='%23D8E430'%20stroke='%23201933'%20stroke-width='5'%20stroke-linejoin='round'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpath%20d='M50%202C55.5%2030.5%2069.5%2044.5%2098%2050%2069.5%2055.5%2055.5%2069.5%2050%2098%2044.5%2069.5%2030.5%2055.5%202%2050%2030.5%2044.5%2044.5%2030.5%2050%202Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpath%20d='M50%202C55.5%2030.5%2069.5%2044.5%2098%2050%2069.5%2055.5%2055.5%2069.5%2050%2098%2044.5%2069.5%2030.5%2055.5%202%2050%2030.5%2044.5%2044.5%2030.5%2050%202Z'%20fill='%23FFFFFF'/%3E%3C/svg%3E"),
+                url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Cpath%20d='M50%202C55.5%2030.5%2069.5%2044.5%2098%2050%2069.5%2055.5%2055.5%2069.5%2050%2098%2044.5%2069.5%2030.5%2055.5%202%2050%2030.5%2044.5%2044.5%2030.5%2050%202Z'%20fill='%23D8E430'%20stroke='%23201933'%20stroke-width='5'%20stroke-linejoin='round'/%3E%3C/svg%3E"),
+                repeating-linear-gradient(45deg, rgba(255, 255, 255, .09) 0 2px, rgba(255, 255, 255, 0) 2px 120px),
+                repeating-linear-gradient(-45deg, rgba(255, 255, 255, .09) 0 2px, rgba(255, 255, 255, 0) 2px 120px);
+        }
+
+        * { scrollbar-width: thin; scrollbar-color: var(--purple-deep) rgba(255, 255, 255, .35); }
+        ::-webkit-scrollbar { width: 12px; height: 12px; }
+        ::-webkit-scrollbar-track { background: rgba(255, 255, 255, .35); }
+        ::-webkit-scrollbar-thumb { background: var(--purple-deep); border: 2.5px solid var(--ink); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--pink); }
+
+        .answer-modal__body::-webkit-scrollbar-track { background: var(--lilac-row); }
+        .answer-modal__body::-webkit-scrollbar-thumb { background: var(--lilac-mid); }
+        .answer-modal__body::-webkit-scrollbar-thumb:hover { background: var(--lime); }
+
+        .page-header.hub-header {
+            position: sticky;
+            top: 12px;
+            z-index: 60;
+            margin: 16px 0 30px;
+            padding: 12px 18px;
+            background: rgba(159, 125, 224, .85);
+            backdrop-filter: blur(12px) saturate(1.15);
+            -webkit-backdrop-filter: blur(12px) saturate(1.15);
+            border: 2.5px solid var(--ink);
+            border-radius: 18px;
+            box-shadow: 0 6px 0 rgba(32, 25, 51, .18);
+        }
+
+        .hub-header .brand {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+            text-decoration: none;
+            border-radius: 12px;
+            transition: transform .18s ease;
+        }
+
+        .hub-header .brand:hover { transform: translateY(-2px); }
+        .hub-header .brand:active { transform: translate(1px, 1px); }
+
+        .hub-header .brand-logo {
+            height: clamp(38px, 5.4vw, 56px);
+            width: auto;
+            max-width: min(280px, 48vw);
+            object-fit: contain;
+            filter: drop-shadow(0 3px 0 rgba(32, 25, 51, .22));
+        }
+
+        .hub-nav { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+        .hub-nav .btn-logout { padding: 9px 22px; font-size: 14px; text-decoration: none; }
+        .hub-nav .btn-logout--accent { background: var(--lime); }
+        .hub-nav .btn-logout--accent:hover { background: var(--lime-soft); }
+
+        .reveal { opacity: 0; transform: translateY(14px); animation: hub-rise .55s ease forwards; }
+        .d1 { animation-delay: .05s; }
+        .d2 { animation-delay: .14s; }
+        .d3 { animation-delay: .23s; }
+        .d4 { animation-delay: .32s; }
+        .d5 { animation-delay: .41s; }
+        .d6 { animation-delay: .50s; }
+        @keyframes hub-rise { to { opacity: 1; transform: none; } }
+
+        /* Описание мероприятия */
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+            gap: 28px;
+            align-items: center;
+            padding: 8px 2px 32px;
+        }
+
+        .badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 16px;
+            border: 2.5px solid var(--ink);
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+        }
+
+        .badge--lime { background: var(--lime); color: var(--ink); }
+        .badge--warn { background: #F5A524; color: var(--ink); }
+        .badge--bonus { background: var(--pink); color: var(--white); }
+
+        .badge--bonus::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--white);
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+        .hero-title {
+            margin: 18px 0 14px;
+            font-size: clamp(30px, 5.6vw, 52px);
+            font-weight: 900;
+            line-height: 1.08;
+            text-transform: uppercase;
+            color: var(--white);
+            text-shadow: 0 3px 0 rgba(32, 25, 51, .35);
+        }
+
+        .hero-title .hl {
+            color: var(--lime);
+            background: linear-gradient(transparent 76%, rgba(235, 108, 145, .9) 76%, rgba(235, 108, 145, .9) 94%, transparent 94%);
+        }
+
+        .hero-lead {
+            margin: 0;
+            max-width: 62ch;
+            font-size: 15.5px;
+            font-weight: 600;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, .95);
+        }
+
+        .hero-lead .hl-lime { color: var(--lime); font-weight: 800; }
+
+        .hero-lead .hl-underline {
+            font-weight: 900;
+            color: var(--white);
+            background: linear-gradient(transparent 72%, rgba(245, 165, 36, .95) 72%, rgba(245, 165, 36, .95) 94%, transparent 94%);
+        }
+
+        .map-card {
+            padding: 14px;
+            background: var(--white);
+            border: 2.5px solid var(--ink);
+            border-radius: var(--radius-card);
+            box-shadow: 0 8px 0 rgba(32, 25, 51, .2);
+        }
+
+        .map-card__head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .map-chip {
+            display: inline-block;
+            padding: 5px 14px;
+            background: var(--lime);
+            border: 2.5px solid var(--ink);
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+        }
+
+        .map-star { font-size: 18px; font-weight: 900; color: var(--pink); }
+
+        .quest-map {
+            display: block;
+            width: 100%;
+            height: auto;
+            border: 2px solid var(--ink);
+            border-radius: 12px;
+        }
+
+        .map-route { animation: route-dash 3.2s linear infinite; }
+        @keyframes route-dash { to { stroke-dashoffset: -44; } }
+
+        .map-river-flow { animation: river-flow 7s linear infinite; }
+        @keyframes river-flow { to { stroke-dashoffset: -96; } }
+
+        .map-ping {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: ping 2.4s ease-out infinite;
+        }
+        @keyframes ping {
+            0% { transform: scale(.7); opacity: .9; }
+            70% { transform: scale(1.9); opacity: 0; }
+            100% { transform: scale(1.9); opacity: 0; }
+        }
+
+        /* Карточки действий */
+        .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 30px; }
+
+        .action-card {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-height: 196px;
+            padding: 24px 22px;
+            background: var(--white);
+            border: 2.5px solid var(--ink);
+            border-radius: var(--radius-card);
+            text-decoration: none;
+            color: var(--ink);
+            box-shadow: 0 6px 0 rgba(32, 25, 51, .18);
+            transition: transform .18s ease, box-shadow .18s ease;
+        }
+
+        .action-card:hover { transform: translateY(-4px); box-shadow: 0 10px 0 rgba(32, 25, 51, .2); }
+        .action-card:active { transform: translateY(0); box-shadow: 0 3px 0 rgba(32, 25, 51, .2); }
+
+        .action-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .2s ease;
+            background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), var(--glow, rgba(216, 228, 48, .3)), transparent 65%);
+        }
+
+        .action-card:hover::after { opacity: 1; }
+        .action-card--register { --glow: rgba(216, 228, 48, .35); }
+        .action-card--login { --glow: rgba(205, 185, 250, .5); }
+
+        .action-card__top { display: flex; align-items: center; gap: 14px; }
+        .action-card__top .avatar { width: 48px; height: 48px; font-size: 20px; }
+        .action-card--login .avatar { background: var(--lilac-mid); }
+
+        .action-card__title {
+            font-size: 22px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: .03em;
+        }
+
+        .action-card__arrow {
+            position: absolute;
+            top: 20px;
+            right: 22px;
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--ink-soft);
+            transition: transform .18s ease, color .18s ease;
+        }
+
+        .action-card:hover .action-card__arrow { transform: translateX(5px); color: var(--ink); }
+
+        .action-card__tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+
+        .mini-chip {
+            padding: 5px 13px;
+            border: 2px solid var(--ink);
+            border-radius: 999px;
+            background: var(--lilac-chip);
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+
+        .action-card__note {
+            margin: auto 0 0;
+            padding: 11px 13px;
+            background: var(--lilac-row);
+            border: 2px dashed var(--lilac-mid);
+            border-radius: 12px;
+            font-size: 12.5px;
+            font-weight: 700;
+            line-height: 1.5;
+            color: var(--ink-soft);
+        }
+
+        /* Разделы */
+        .sections-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+        .section-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+            padding: 20px 18px;
+            background: var(--lilac-chip);
+            border: 2.5px solid var(--ink);
+            border-radius: var(--radius-chip);
+            font: inherit;
+            text-align: left;
+            color: var(--ink);
+            cursor: pointer;
+            box-shadow: 0 4px 0 rgba(32, 25, 51, .16);
+            transition: transform .16s ease, background-color .16s ease, box-shadow .16s ease;
+        }
+
+        .section-card:hover { background: var(--lilac-row); transform: translateY(-3px); box-shadow: 0 7px 0 rgba(32, 25, 51, .18); }
+        .section-card:active { transform: translate(1px, 1px); box-shadow: 0 2px 0 rgba(32, 25, 51, .18); }
+        .section-card .avatar { width: 48px; height: 48px; font-size: 20px; }
+        .section-card--answers .avatar { background: var(--pink); color: var(--white); }
+
+        .section-card__title {
+            font-size: 18px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: .03em;
+        }
+
+        .section-card__go { margin-left: auto; font-size: 22px; font-weight: 900; color: var(--ink-soft); }
+
+        /* Статистика организатора */
+        .stat-value { font-size: 27px; font-weight: 900; line-height: 1.2; }
+        .stats-note { margin: 14px 0 0; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+        .stats-note--error { color: #A32020; }
+        #refreshStats { margin-top: 14px; }
+        #refreshStats:disabled { opacity: .6; cursor: default; transform: none; }
+
+        /* Вопросы */
+        .faq-item {
+            margin-bottom: 10px;
+            background: var(--lilac-chip);
+            border: 2px solid var(--ink);
+            border-radius: var(--radius-chip);
+            overflow: hidden;
+        }
+
+        .faq-item--bonus { background: #FFE9F0; }
+
+        .faq-item summary {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 16px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            list-style: none;
+        }
+
+        .faq-item summary::-webkit-details-marker { display: none; }
+        .faq-item summary:hover { background: var(--lilac-row); }
+        .faq-item--bonus summary:hover { background: #FFDCE7; }
+
+        .faq-q { flex: 1; min-width: 0; }
+
+        .faq-item summary::after {
+            content: "+";
+            flex: none;
+            width: 26px;
+            height: 26px;
+            display: grid;
+            place-items: center;
+            background: var(--lime);
+            border: 2px solid var(--ink);
+            border-radius: 50%;
+            font-size: 15px;
+            font-weight: 900;
+            transition: transform .2s ease;
+        }
+
+        .faq-item[open] summary::after { transform: rotate(45deg); }
+
+        .faq-answer {
+            padding: 12px 16px 14px;
+            border-top: 2px solid var(--ink);
+            background: var(--white);
+        }
+
+        .faq-answer p {
+            margin: 0;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.65;
+            color: var(--ink-soft);
+        }
+
+        .faq-answer p + p { margin-top: 10px; }
+
+        .faq-answer strong { color: var(--ink); font-weight: 800; }
+
+        /* Архив */
+        .gallery-modal { width: min(940px, calc(100vw - 32px)); }
+        .lightbox-modal { width: min(720px, calc(100vw - 32px)); }
+
+        .year-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+
+        .year-tab {
+            padding: 6px 15px;
+            border: 2px solid var(--ink);
+            border-radius: 999px;
+            background: var(--white);
+            font: inherit;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--ink);
+            cursor: pointer;
+            transition: background-color .15s ease, transform .15s ease;
+        }
+
+        .year-tab:hover { background: var(--lilac-row); transform: translateY(-2px); }
+        .year-tab[aria-pressed="true"] { background: var(--lime); }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 14px;
+        }
+
+        .gallery-item {
+            padding: 0;
+            border: 2.5px solid var(--ink);
+            border-radius: 14px;
+            overflow: hidden;
+            background: var(--white);
+            cursor: pointer;
+            font: inherit;
+            color: var(--ink);
+            box-shadow: 0 4px 0 rgba(32, 25, 51, .16);
+            transition: transform .16s ease, box-shadow .16s ease;
+        }
+
+        .gallery-item:hover { transform: translateY(-4px); box-shadow: 0 8px 0 rgba(32, 25, 51, .2); }
+        .gallery-item svg, .gallery-item img { display: block; width: 100%; height: auto; }
+
+        .gallery-item__cap {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            border-top: 2px solid var(--ink);
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--ink-soft);
+        }
+
+        .lightbox-figure { margin: 0; }
+        .lightbox-figure svg, .lightbox-figure img { display: block; width: 100%; height: auto; border-radius: 12px; }
+        .lightbox-cap { margin: 14px 0 0; font-size: 14px; font-weight: 800; }
+
+        .answer-modal__footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            padding: 0 20px 22px;
+            font-size: 13.5px;
+        }
+
+        .answer-modal__footer .btn-retry { margin-top: 0; }
+        .lightbox-counter { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+
+        .hub-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-top: 30px;
+            padding: 18px 4px 0;
+            border-top: 2.5px dashed rgba(255, 255, 255, .5);
+        }
+
+        .hub-footer__brand { display: flex; flex-direction: column; gap: 6px; }
+        .hub-footer__brand .brand-logo { height: 30px; width: auto; max-width: 190px; object-fit: contain; filter: none; }
+        .hub-footer__copy { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .85); }
+        .hub-footer__nav { display: flex; flex-wrap: wrap; gap: 8px; }
+        .hub-footer__nav .btn-retry { margin-top: 0; text-decoration: none; }
+
+        @media (max-width: 900px) {
+            .hero { grid-template-columns: 1fr; gap: 22px; }
+        }
+
+        @media (max-width: 760px) {
+            .actions-grid, .sections-grid { grid-template-columns: 1fr; }
+            .action-card { min-height: 0; }
+            .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+        }
+
+        @media (max-width: 620px) {
+            .page-header.hub-header {
+                flex-wrap: wrap;
+                top: 8px;
+                margin: 10px 0 22px;
+                padding: 10px 12px;
+                gap: 10px;
+            }
+
+            .hub-header .brand-logo { height: 34px; max-width: 62vw; }
+            .hub-nav { width: 100%; justify-content: space-between; gap: 6px; }
+            .hub-nav .btn-logout { flex: 1 1 auto; padding: 8px 10px; font-size: 12.5px; }
+            .hero { padding-bottom: 24px; }
+            .hero-lead { font-size: 14.5px; }
+            .action-card__title { font-size: 19px; }
+            .lightbox-counter { margin-left: 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .reveal { opacity: 1; transform: none; animation: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <header class="page-header hub-header">
+        <a class="brand" href="/" aria-label="САВОК">
+            <img class="brand-logo" id="brandLogo" src="/savok-logo.png" alt="САВОК" decoding="async">
+        </a>
+        <nav class="hub-nav" aria-label="Основные разделы">
+            <a class="btn-logout btn-logout--accent" href="/registration/">Регистрация</a>
+            <a class="btn-logout" href="/team_profile/index.html" id="loginLink">Вход</a>
+            <a class="btn-logout" href="/registration/admin.html" id="adminLink" hidden>Админка</a>
+            <button class="btn-logout" type="button" id="logoutBtn" hidden>Выйти</button>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="hero">
+            <div class="hero__text">
+                <div class="badge-row reveal d1">
+                    <span class="badge badge--lime">✦ Квест по городу · Пермь</span>
+                    <span class="badge badge--warn">Места ограничены</span>
+                </div>
+
+                <h1 class="hero-title reveal d2">А что такое <span class="hl">САВОК?</span></h1>
+
+                <p class="hero-lead reveal d3">
+                    Это квест по городу, благодаря которому вы сможете разгадать наши головоломки
+                    об интересных местах <span class="hl-lime">Перми</span>, а также весело и активно провести время
+                    со своей командой на свежем воздухе. Собирай команду <span class="hl-lime">от 4 до 6 человек</span>
+                    и регистрируйся скорей! <span class="hl-underline">Места ограничены.</span>
+                </p>
+            </div>
+
+            <div class="map-card reveal d4">
+                <div class="map-card__head">
+                    <span class="map-chip">Пермь</span>
+                    <span class="map-star" aria-hidden="true">✦</span>
+                </div>
+
+                <svg class="quest-map" viewBox="0 0 420 330" role="img" aria-label="Схема городского квеста: старт, точки маршрута и финиш">
+                    <defs>
+                        <pattern id="mapGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+                            <path d="M28 0H0V28" fill="none" stroke="#201933" stroke-opacity=".08" stroke-width="1.5"/>
+                        </pattern>
+                    </defs>
+
+                    <rect x="0" y="0" width="420" height="330" rx="12" fill="#F6F0FE"/>
+                    <rect x="0" y="0" width="420" height="330" rx="12" fill="url(#mapGrid)"/>
+
+                    <path d="M-20 262 C 70 244, 140 300, 230 280 S 370 246, 440 262"
+                          fill="none" stroke="#A9C4F5" stroke-width="26" stroke-linecap="round"/>
+                    <path class="map-river-flow" d="M-20 262 C 70 244, 140 300, 230 280 S 370 246, 440 262"
+                          fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"
+                          stroke-dasharray="12 12" opacity=".75"/>
+
+                    <g fill="#EFE7FC" stroke="#201933" stroke-width="2">
+                        <rect x="40" y="58" width="70" height="50" rx="8"/>
+                        <rect x="150" y="38" width="60" height="44" rx="8"/>
+                        <rect x="36" y="120" width="46" height="40" rx="8"/>
+                        <rect x="250" y="58" width="50" height="40" rx="8"/>
+                        <rect x="300" y="188" width="70" height="52" rx="8"/>
+                    </g>
+
+                    <path class="map-route" d="M62 268 L128 196 L214 224 L286 138 L352 84"
+                          fill="none" stroke="#201933" stroke-width="4"
+                          stroke-linecap="round" stroke-dasharray="12 10"/>
+
+                    <circle class="map-ping" cx="214" cy="224" r="18" fill="none" stroke="#D8E430" stroke-width="4"/>
+
+                    <g font-family="Montserrat, Arial, sans-serif" font-weight="900" text-anchor="middle">
+                        <circle cx="62" cy="268" r="17" fill="#D8E430" stroke="#201933" stroke-width="3"/>
+                        <text x="62" y="274" font-size="15" fill="#201933">1</text>
+                        <text x="62" y="305" font-size="10" letter-spacing="2" fill="#6A5D8E">СТАРТ</text>
+
+                        <circle cx="128" cy="196" r="17" fill="#FFFFFF" stroke="#201933" stroke-width="3"/>
+                        <text x="128" y="202" font-size="15" fill="#201933">2</text>
+
+                        <circle cx="214" cy="224" r="17" fill="#FFFFFF" stroke="#201933" stroke-width="3"/>
+                        <text x="214" y="230" font-size="15" fill="#201933">3</text>
+
+                        <circle cx="286" cy="138" r="17" fill="#FFFFFF" stroke="#201933" stroke-width="3"/>
+                        <text x="286" y="144" font-size="15" fill="#201933">4</text>
+
+                        <circle cx="352" cy="84" r="19" fill="#EB6C91" stroke="#201933" stroke-width="3"/>
+                        <text x="352" y="91" font-size="17" fill="#FFFFFF">★</text>
+                        <text x="352" y="52" font-size="10" letter-spacing="2" fill="#6A5D8E">ФИНИШ</text>
+                    </g>
+
+                    <path transform="translate(374 292) scale(0.28)"
+                          d="M50 2C55.5 30.5 69.5 44.5 98 50 69.5 55.5 55.5 69.5 50 98 44.5 69.5 30.5 55.5 2 50 30.5 44.5 44.5 30.5 50 2Z"
+                          fill="#D8E430" stroke="#201933" stroke-width="8" stroke-linejoin="round"/>
+                </svg>
+            </div>
+        </section>
+
+        <section class="actions-grid" aria-label="Выбор действия">
+
+            <a class="action-card action-card--register reveal d3" href="/registration/">
+                <span class="action-card__arrow" aria-hidden="true">→</span>
+                <div class="action-card__top">
+                    <span class="avatar" aria-hidden="true">✦</span>
+                    <span class="action-card__title">Регистрация</span>
+                </div>
+                <div class="action-card__tags">
+                    <span class="mini-chip">4–6 человек</span>
+                    <span class="mini-chip">Название команды</span>
+                    <span class="mini-chip">Контакты капитана</span>
+                </div>
+            </a>
+
+            <a class="action-card action-card--login reveal d4" href="/team_profile/">
+                <span class="action-card__arrow" aria-hidden="true">→</span>
+                <div class="action-card__top">
+                    <span class="avatar" aria-hidden="true">→</span>
+                    <span class="action-card__title">Вход</span>
+                </div>
+                <p class="action-card__note">
+                    Логин и пароль придут капитану в Telegram или VK после проверки заявки.
+                </p>
+            </a>
+
+        </section>
+
+        <section class="card reveal d5" aria-labelledby="sectionsTitle">
+            <h2 id="sectionsTitle">Разделы проекта</h2>
+
+            <div class="sections-grid">
+                <button class="section-card" type="button" data-gallery="riddles">
+                    <span class="avatar" aria-hidden="true">?</span>
+                    <span class="section-card__title">Загадки</span>
+                    <span class="section-card__go" aria-hidden="true">→</span>
+                </button>
+
+                <button class="section-card section-card--answers" type="button" data-gallery="answers">
+                    <span class="avatar" aria-hidden="true">✓</span>
+                    <span class="section-card__title">Ответы</span>
+                    <span class="section-card__go" aria-hidden="true">→</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="card reveal d5" id="statsCard" aria-labelledby="statsTitle" hidden>
+            <h2 id="statsTitle">Приём заявок</h2>
+
+            <div class="team-info">
+                <div class="info-item">
+                    <div class="label">Заявок</div>
+                    <div class="value stat-value" id="statTotal">—</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Верифицировано</div>
+                    <div class="value stat-value" id="statVerified">—</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Ждут проверки</div>
+                    <div class="value stat-value" id="statPending">—</div>
+                </div>
+            </div>
+
+            <button type="button" class="btn-retry" id="refreshStats">⟳ Обновить</button>
+            <p class="stats-note" id="statsNote">Обновляем данные…</p>
+        </section>
+
+        <section class="card reveal d6" aria-labelledby="faqTitle">
+            <h2 id="faqTitle">Вопросы и ответы</h2>
+
+            <details class="faq-item faq-item--bonus" name="faq">
+                <summary>
+                    <span class="faq-q">Что такое БИРИЛ?</span>
+                    <span class="badge badge--bonus">бонус</span>
+                </summary>
+                <div class="faq-answer">
+                    <p>Это задания с ограниченным временем на ответ, за которые участники могут получить дополнительные баллы. Они приходят в случайный момент прямо в этом приложении.</p>
+                    <p>Перейдите во вкладку <strong>«БИРИЛЫ»</strong> и отправьте своё фото в нужное время — так засчитается ответ на БИРИЛ.</p>
+                </div>
+            </details>
+
+            <details class="faq-item" name="faq">
+                <summary><span class="faq-q">Сколько человек нужно в команде?</span></summary>
+                <div class="faq-answer">
+                    <p>От 4 до 6 человек. Обязательны четверо: капитан и три участника. Пятый и шестой — запасные, по желанию. Для каждого нужны ФИО и учебная группа.</p>
+                </div>
+            </details>
+
+            <details class="faq-item" name="faq">
+                <summary><span class="faq-q">Что даёт верификация?</span></summary>
+                <div class="faq-answer">
+                    <p>После проверки заявки организатор выдаёт логин и пароль. С ними команда входит в приложение и видит свой профиль и состав.</p>
+                </div>
+            </details>
+
+            <details class="faq-item" name="faq">
+                <summary><span class="faq-q">Где посмотреть примеры загадок прошлых лет?</span></summary>
+                <div class="faq-answer">
+                    <p>В разделе «Разделы проекта»: «Загадки» — карточки прошлых сезонов, «Ответы» — ключи к ним. Открываются прямо на этой странице.</p>
+                </div>
+            </details>
+
+            <details class="faq-item" name="faq">
+                <summary><span class="faq-q">Мы потеряли пароль. Что делать?</span></summary>
+                <div class="faq-answer">
+                    <p>Напиши организатору в Telegram. Он выдаст новый пароль — старый сразу перестанет работать. Пароли хранятся в виде хэша, поэтому посмотреть старый нельзя.</p>
+                </div>
+            </details>
+
+            <details class="faq-item" name="faq">
+                <summary><span class="faq-q">Кто видит наши данные и количество заявок?</span></summary>
+                <div class="faq-answer">
+                    <p>Составы команд, контакты и статистика приёма доступны только организаторам после входа. На публичной части сайта этих данных нет.</p>
+                </div>
+            </details>
+        </section>
+
+    </main>
+
+    <footer class="hub-footer reveal d6">
+        <div class="hub-footer__brand">
+            <img class="brand-logo" id="footerLogo" src="/savok-logo.png" alt="САВОК" decoding="async">
+            <span class="hub-footer__copy">© <span id="year"></span> САВОК</span>
+        </div>
+        <nav class="hub-footer__nav" aria-label="Ссылки в подвале">
+            <a class="btn-retry" href="/registration/">Регистрация</a>
+            <a class="btn-retry" href="/team_profile/">Вход</a>
+        </nav>
+    </footer>
+
+</div>
+
+<dialog class="answer-modal gallery-modal" id="galleryDialog" aria-labelledby="galleryTitle">
+    <div class="answer-modal__header">
+        <h3 id="galleryTitle">Загадки</h3>
+        <button class="answer-modal__close" id="galleryClose" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="answer-modal__body">
+        <div class="year-tabs" id="yearTabs"></div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+</dialog>
+
+<dialog class="answer-modal lightbox-modal" id="lightboxDialog" aria-labelledby="lightboxTitle">
+    <div class="answer-modal__header">
+        <h3 id="lightboxTitle">Карточка</h3>
+        <button class="answer-modal__close" id="lightboxClose" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="answer-modal__body">
+        <figure class="lightbox-figure" id="lightboxFigure"></figure>
+        <p class="lightbox-cap" id="lightboxCap"></p>
+    </div>
+    <div class="answer-modal__footer">
+        <button class="btn-answer" type="button" id="prevBtn">←</button>
+        <button class="btn-answer" type="button" id="nextBtn">→</button>
+        <button class="btn-retry" type="button" id="downloadBtn">Скачать</button>
+        <span class="lightbox-counter" id="lightboxCounter"></span>
+    </div>
+</dialog>
+
+<script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    function wordmark(className, label) {
+        const NS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", "0 0 300 64");
+        svg.setAttribute("class", className);
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", label || "САВОК");
+
+        const star = document.createElementNS(NS, "path");
+        star.setAttribute("transform", "translate(2 2) scale(0.6)");
+        star.setAttribute("d", "M50 2C55.5 30.5 69.5 44.5 98 50 69.5 55.5 55.5 69.5 50 98 44.5 69.5 30.5 55.5 2 50 30.5 44.5 44.5 30.5 50 2Z");
+        star.setAttribute("fill", "#D8E430");
+        star.setAttribute("stroke", "#201933");
+        star.setAttribute("stroke-width", "6");
+        star.setAttribute("stroke-linejoin", "round");
+
+        const text = document.createElementNS(NS, "text");
+        text.setAttribute("x", "70");
+        text.setAttribute("y", "45");
+        text.setAttribute("font-family", "'Montserrat','Segoe UI',Arial,sans-serif");
+        text.setAttribute("font-size", "34");
+        text.setAttribute("font-weight", "900");
+        text.setAttribute("letter-spacing", "2");
+        text.setAttribute("fill", "#FFFFFF");
+        text.setAttribute("stroke", "#201933");
+        text.setAttribute("stroke-width", "6");
+        text.setAttribute("paint-order", "stroke");
+        text.setAttribute("stroke-linejoin", "round");
+        text.textContent = "САВОК";
+
+        svg.append(star, text);
+        return svg;
+    }
+
+    ["brandLogo", "footerLogo"].forEach((id) => {
+        const img = document.getElementById(id);
+        if (!img) return;
+        img.addEventListener("error", () => img.replaceWith(wordmark(img.className, img.alt)), { once: true });
+    });
+
+    /* ---------- Архив ---------- */
+
+    const SEASONS = [
+        {
+            year: 2023,
+            items: [
+                { n: 1, rebus: "7Я", answer: "СЕМЬЯ" },
+                { n: 2, rebus: "100Л", answer: "СТОЛ" },
+                { n: 3, rebus: "ПО2Л", answer: "ПОДВАЛ" },
+                { n: 4, rebus: "3БУНА", answer: "ТРИБУНА" }
+            ]
+        },
+        {
+            year: 2024,
+            items: [
+                { n: 1, rebus: "ВИ3НА", answer: "ВИТРИНА" },
+                { n: 2, rebus: "100ЛИЦА", answer: "СТОЛИЦА" },
+                { n: 3, rebus: "АК3СА", answer: "АКТРИСА" },
+                { n: 4, rebus: "5НИЦА", answer: "ПЯТНИЦА" }
+            ]
+        },
+        {
+            year: 2025,
+            items: [
+                { n: 1, rebus: "И100РИЯ", answer: "ИСТОРИЯ" },
+                { n: 2, rebus: "С3Ж", answer: "СТРИЖ" },
+                { n: 3, rebus: "40А", answer: "СОРОКА" },
+                { n: 4, rebus: "КО100ЧКА", answer: "КОСТОЧКА" }
+            ]
+        }
+    ];
+
+    // Настоящие фото: положить файл в папку gallery и указать photo: "/gallery/2024-1.jpg"
+    const ARCHIVE = SEASONS.flatMap((season, si) =>
+        season.items.map((item, ii) => ({
+            id: season.year + "-" + item.n,
+            year: season.year,
+            n: item.n,
+            rebus: item.rebus,
+            answer: item.answer,
+            photo: null,
+            tilt: [-2.2, 1.6, -1.1, 2.4][(si + ii) % 4],
+            date: season.year + ".04." + String(12 + item.n).padStart(2, "0")
+        }))
+    );
+
+    const TITLES = { riddles: "Загадки", answers: "Ответы" };
+
+    let uid = 0;
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    function letterCells(word) {
+        const count = Math.min(word.length, 9);
+        const w = 40;
+        const gap = 8;
+        const total = count * w + (count - 1) * gap;
+        const startX = 320 - total / 2;
+        let out = "";
+        for (let i = 0; i < count; i++) {
+            out += `<rect x="${startX + i * (w + gap)}" y="516" width="${w}" height="56" rx="10" fill="#FFFFFF" stroke="#201933" stroke-width="3"/>`;
+        }
+        return out;
+    }
+
+    function posterSVG(item, kind) {
+        const u = ++uid;
+        const isAnswer = kind === "answers";
+        const headFill = isAnswer ? "#CDB9FA" : "#D8E430";
+        const rebusSize = Math.min(132, Math.floor(430 / (item.rebus.length * 0.62)));
+        const answerSize = Math.min(62, Math.floor(370 / (item.answer.length * 0.62)));
+
+        const lower = isAnswer ? `
+            <rect x="104" y="500" width="432" height="128" rx="16" fill="#EFF5A9" stroke="#201933" stroke-width="3"/>
+            <text x="128" y="536" font-family="Montserrat, Arial, sans-serif" font-size="17" font-weight="900" letter-spacing="4" fill="#6A5D8E">ОТВЕТ</text>
+            <text x="320" y="600" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="${answerSize}" font-weight="900" fill="#201933">${esc(item.answer)}</text>
+            <g transform="rotate(-13 470 690)">
+                <circle cx="470" cy="690" r="58" fill="none" stroke="#EB6C91" stroke-width="5"/>
+                <circle cx="470" cy="690" r="48" fill="none" stroke="#EB6C91" stroke-width="2"/>
+                <text x="470" y="684" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="15" font-weight="900" fill="#EB6C91">ПРОВЕ</text>
+                <text x="470" y="704" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="15" font-weight="900" fill="#EB6C91">РЕНО</text>
+            </g>` : letterCells(item.answer) + `
+            <rect x="228" y="620" width="184" height="52" rx="26" fill="#EFE7FC" stroke="#201933" stroke-width="3"/>
+            <text x="320" y="654" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="20" font-weight="900" letter-spacing="2" fill="#201933">${item.year}</text>`;
+
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 800" role="img" aria-label="${esc((isAnswer ? "Ответ" : "Загадка") + " " + item.rebus + ", " + item.year)}">
+            <defs>
+                <linearGradient id="desk${u}" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#9F7DE0"/>
+                    <stop offset="0.55" stop-color="#B490F0"/>
+                    <stop offset="1" stop-color="#CBAEF8"/>
+                </linearGradient>
+                <radialGradient id="vig${u}" cx="0.5" cy="0.42" r="0.75">
+                    <stop offset="0.55" stop-color="#201933" stop-opacity="0"/>
+                    <stop offset="1" stop-color="#201933" stop-opacity="0.42"/>
+                </radialGradient>
+                <pattern id="grain${u}" width="7" height="7" patternUnits="userSpaceOnUse">
+                    <circle cx="1.4" cy="1.4" r="0.7" fill="#201933" opacity="0.055"/>
+                    <circle cx="5" cy="4.6" r="0.5" fill="#201933" opacity="0.04"/>
+                </pattern>
+                <filter id="shadow${u}" x="-25%" y="-25%" width="150%" height="150%">
+                    <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#201933" flood-opacity="0.45"/>
+                </filter>
+            </defs>
+
+            <rect width="640" height="800" fill="url(#desk${u})"/>
+            <g opacity="0.16">
+                <path d="M-40 120 L680 -40" stroke="#FFFFFF" stroke-width="2"/>
+                <path d="M-40 300 L680 140" stroke="#FFFFFF" stroke-width="2"/>
+                <path d="M-40 640 L680 480" stroke="#FFFFFF" stroke-width="2"/>
+            </g>
+
+            <g transform="rotate(${item.tilt} 320 400)">
+                <rect x="58" y="56" width="524" height="688" rx="8" fill="#FBF7EE" stroke="#201933" stroke-width="3" filter="url(#shadow${u})"/>
+                <rect x="58" y="56" width="524" height="688" rx="8" fill="url(#grain${u})"/>
+
+                <rect x="58" y="56" width="524" height="90" fill="${headFill}" stroke="#201933" stroke-width="3"/>
+                <text x="86" y="112" font-family="Montserrat, Arial, sans-serif" font-size="23" font-weight="900" letter-spacing="3" fill="#201933">САВОК</text>
+                <rect x="430" y="78" width="126" height="46" rx="23" fill="#FFFFFF" stroke="#201933" stroke-width="3"/>
+                <text x="493" y="109" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="22" font-weight="900" fill="#201933">${item.year}</text>
+
+                <text x="86" y="204" font-family="Montserrat, Arial, sans-serif" font-size="16" font-weight="800" letter-spacing="4" fill="#6A5D8E">${isAnswer ? "КЛЮЧ" : "ЗАГАДКА"} №${item.n}</text>
+                <line x1="86" y1="222" x2="554" y2="222" stroke="#201933" stroke-width="2" stroke-dasharray="9 7" opacity="0.5"/>
+
+                <text x="320" y="400" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="${rebusSize}" font-weight="900" letter-spacing="2" fill="#201933">${esc(item.rebus)}</text>
+                <line x1="120" y1="452" x2="520" y2="452" stroke="#EB6C91" stroke-width="5" stroke-linecap="round"/>
+
+                ${lower}
+            </g>
+
+            <g opacity="0.85">
+                <rect x="34" y="34" width="132" height="38" rx="3" fill="#EFF5A9" opacity="0.8" transform="rotate(-24 100 53)"/>
+                <rect x="474" y="726" width="132" height="38" rx="3" fill="#EFF5A9" opacity="0.8" transform="rotate(-24 540 745)"/>
+            </g>
+
+            <rect width="640" height="800" fill="url(#vig${u})"/>
+            <text x="600" y="778" text-anchor="end" font-family="Consolas, 'Courier New', monospace" font-size="21" font-weight="700" fill="#F5A524">${item.date}</text>
+        </svg>`;
+    }
+
+    const galleryDialog = document.getElementById("galleryDialog");
+    const galleryTitle = document.getElementById("galleryTitle");
+    const yearTabs = document.getElementById("yearTabs");
+    const galleryGrid = document.getElementById("galleryGrid");
+    const lightboxDialog = document.getElementById("lightboxDialog");
+    const lightboxTitle = document.getElementById("lightboxTitle");
+    const lightboxFigure = document.getElementById("lightboxFigure");
+    const lightboxCap = document.getElementById("lightboxCap");
+    const lightboxCounter = document.getElementById("lightboxCounter");
+
+    let currentKind = "riddles";
+    let currentYear = "all";
+    let visibleItems = [];
+    let lightboxIndex = 0;
+    let lastTrigger = null;
+
+    function openDialog(dialog) {
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else dialog.setAttribute("open", "");
+    }
+
+    function closeDialog(dialog) {
+        if (typeof dialog.close === "function" && dialog.open) dialog.close();
+        else dialog.removeAttribute("open");
+    }
+
+    function itemsFor(year) {
+        return ARCHIVE.filter((item) => year === "all" || String(item.year) === String(year));
+    }
+
+    function renderTabs() {
+        yearTabs.innerHTML = "";
+        ["all", ...SEASONS.map((s) => String(s.year))].forEach((year) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "year-tab";
+            btn.textContent = (year === "all" ? "Все" : year) + " · " + itemsFor(year).length;
+            btn.setAttribute("aria-pressed", String(currentYear === year));
+            btn.addEventListener("click", () => {
+                currentYear = year;
+                renderTabs();
+                renderGrid();
+            });
+            yearTabs.appendChild(btn);
+        });
+    }
+
+    function renderGrid() {
+        visibleItems = itemsFor(currentYear);
+        galleryGrid.innerHTML = "";
+
+        visibleItems.forEach((item, index) => {
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "gallery-item";
+            card.setAttribute("aria-label", TITLES[currentKind] + " №" + item.n + ", " + item.year);
+
+            if (item.photo) {
+                const img = document.createElement("img");
+                img.src = item.photo;
+                img.alt = card.getAttribute("aria-label");
+                img.loading = "lazy";
+                img.addEventListener("error", () => {
+                    img.remove();
+                    card.insertAdjacentHTML("afterbegin", posterSVG(item, currentKind));
+                }, { once: true });
+                card.appendChild(img);
+            } else {
+                card.insertAdjacentHTML("afterbegin", posterSVG(item, currentKind));
+            }
+
+            const cap = document.createElement("span");
+            cap.className = "gallery-item__cap";
+            const left = document.createElement("span");
+            left.textContent = "№" + item.n;
+            const right = document.createElement("span");
+            right.textContent = item.year;
+            cap.append(left, right);
+            card.appendChild(cap);
+
+            card.addEventListener("click", () => openLightbox(index));
+            galleryGrid.appendChild(card);
+        });
+    }
+
+    function openGallery(kind, trigger) {
+        currentKind = kind;
+        currentYear = "all";
+        lastTrigger = trigger || null;
+        galleryTitle.textContent = TITLES[kind];
+        renderTabs();
+        renderGrid();
+        openDialog(galleryDialog);
+    }
+
+    function renderLightbox() {
+        const item = visibleItems[lightboxIndex];
+        if (!item) return;
+
+        lightboxTitle.textContent = TITLES[currentKind] + " №" + item.n + " · " + item.year;
+        lightboxFigure.innerHTML = "";
+
+        if (item.photo) {
+            const img = document.createElement("img");
+            img.src = item.photo;
+            img.alt = lightboxTitle.textContent;
+            img.addEventListener("error", () => {
+                img.remove();
+                lightboxFigure.insertAdjacentHTML("afterbegin", posterSVG(item, currentKind));
+            }, { once: true });
+            lightboxFigure.appendChild(img);
+        } else {
+            lightboxFigure.insertAdjacentHTML("afterbegin", posterSVG(item, currentKind));
+        }
+
+        lightboxCap.textContent = currentKind === "answers" ? item.rebus + " → " + item.answer : item.rebus;
+        lightboxCounter.textContent = (lightboxIndex + 1) + " / " + visibleItems.length;
+    }
+
+    function openLightbox(index) {
+        lightboxIndex = index;
+        renderLightbox();
+        openDialog(lightboxDialog);
+    }
+
+    function step(delta) {
+        if (!visibleItems.length) return;
+        lightboxIndex = (lightboxIndex + delta + visibleItems.length) % visibleItems.length;
+        renderLightbox();
+    }
+
+    document.querySelectorAll("[data-gallery]").forEach((btn) => {
+        btn.addEventListener("click", () => openGallery(btn.dataset.gallery, btn));
+    });
+
+    document.getElementById("galleryClose").addEventListener("click", () => closeDialog(galleryDialog));
+    document.getElementById("lightboxClose").addEventListener("click", () => closeDialog(lightboxDialog));
+    document.getElementById("prevBtn").addEventListener("click", () => step(-1));
+    document.getElementById("nextBtn").addEventListener("click", () => step(1));
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+        const item = visibleItems[lightboxIndex];
+        if (!item) return;
+
+        const svg = lightboxFigure.querySelector("svg");
+        const base = "savok-" + currentKind + "-" + item.year + "-" + item.n;
+
+        if (!svg) {
+            const img = lightboxFigure.querySelector("img");
+            if (!img) return;
+            const link = document.createElement("a");
+            link.href = img.src;
+            link.download = base;
+            link.click();
+            return;
+        }
+
+        const source = new XMLSerializer().serializeToString(svg);
+        const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + source], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = base + ".svg";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    [galleryDialog, lightboxDialog].forEach((dialog) => {
+        dialog.addEventListener("click", (event) => {
+            if (event.target === dialog) closeDialog(dialog);
+        });
+    });
+
+    galleryDialog.addEventListener("close", () => {
+        if (lastTrigger && document.contains(lastTrigger)) lastTrigger.focus();
+        lastTrigger = null;
+    });
+
+    lightboxDialog.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowLeft") { event.preventDefault(); step(-1); }
+        if (event.key === "ArrowRight") { event.preventDefault(); step(1); }
+    });
+
+    /* ---------- Режим организатора ---------- */
+
+    const statsCard = document.getElementById("statsCard");
+    const statTotal = document.getElementById("statTotal");
+    const statVerified = document.getElementById("statVerified");
+    const statPending = document.getElementById("statPending");
+    const statsNote = document.getElementById("statsNote");
+    const refreshBtn = document.getElementById("refreshStats");
+    const loginLink = document.getElementById("loginLink");
+    const adminLink = document.getElementById("adminLink");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    function animateNumber(el, to) {
+        const from = Number(el.dataset.value || 0);
+        el.dataset.value = to;
+        if (reduceMotion.matches || from === to) { el.textContent = to; return; }
+        const start = performance.now();
+        const duration = 700;
+        function tick(now) {
+            const p = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(from + (to - from) * eased);
+            if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    }
+
+    async function loadStats() {
+        refreshBtn.disabled = true;
+        try {
+            const response = await fetch("/api/stats");
+            if (response.status === 401) {
+                statsCard.hidden = true;
+                return;
+            }
+            const data = await response.json();
+            if (!response.ok || !data.ok) throw new Error();
+
+            animateNumber(statTotal, data.total);
+            animateNumber(statVerified, data.verified);
+            animateNumber(statPending, data.pending);
+
+            statsNote.classList.remove("stats-note--error");
+            statsNote.textContent = "Обновлено в " +
+                new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+        } catch (error) {
+            statsNote.classList.add("stats-note--error");
+            statsNote.textContent = "Не удалось обновить";
+            [statTotal, statVerified, statPending].forEach((el) => { el.textContent = "—"; el.dataset.value = 0; });
+        } finally {
+            refreshBtn.disabled = false;
+        }
+    }
+
+    refreshBtn.addEventListener("click", loadStats);
+
+    logoutBtn.addEventListener("click", async () => {
+        await fetch("/api/admin/logout", { method: "POST" });
+        location.reload();
+    });
+
+    (async function detectOrganizer() {
+        let isOrganizer = false;
+        try {
+            const response = await fetch("/api/admin/session");
+            const data = await response.json();
+            isOrganizer = Boolean(data.authenticated);
+        } catch (error) {
+            isOrganizer = false;
+        }
+
+        if (!isOrganizer) {
+            statsCard.remove();
+            return;
+        }
+
+        loginLink.hidden = true;
+        adminLink.hidden = false;
+        logoutBtn.hidden = false;
+        statsCard.hidden = false;
+        loadStats();
+    })();
+
+    if (window.matchMedia("(hover: hover)").matches && !reduceMotion.matches) {
+        document.querySelectorAll(".action-card").forEach((card) => {
+            card.addEventListener("pointermove", (event) => {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty("--mx", (event.clientX - rect.left) + "px");
+                card.style.setProperty("--my", (event.clientY - rect.top) + "px");
+            });
+        });
+    }
+</script>
+
+</body>
+</html>

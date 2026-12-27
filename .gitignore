@@ -1,5 +1,6 @@
 node_modules/
-config.js
-teams.db
-teams.db-wal
-teams.db-shm
+registration/node_modules/
+registration/config.js
+registration/teams.db
+registration/teams.db-wal
+registration/teams.db-shm

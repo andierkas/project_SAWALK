@@ -3,139 +3,393 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Регистрация команды</title>
+    <title>Регистрация команды · САВОК</title>
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
     <div class="container">
-        <section class="card">
 
-            <h2>Регистрация команды</h2>
+        <header class="page-header">
+            <a class="brand" href="/" aria-label="САВОК">
+                <img class="brand-logo" src="/savok-logo.png" alt="САВОК" decoding="async">
+            </a>
+            <nav class="page-nav" aria-label="Навигация">
+                <a class="btn-logout" href="/">Главная</a>
+                <a class="btn-logout btn-logout--accent" href="/team_profile/">Вход</a>
+            </nav>
+        </header>
 
-            <form id="teamForm">
-                <p>
-                    Название команды:<br>
-                    <input type="text" name="team_name" required>
-                </p>
+        <main>
+            <section class="card">
 
-                <p>
-                    ФИО Капитана:<br>
-                    <input type="text" name="player_1" required>
-                </p>
+                <h2>Регистрация команды</h2>
 
-                <p>
-                    Учебная группа капитана:<br>
-                    <input type="text" name="group_1" required>
-                </p>
+                <p class="form-note" id="formNote">Команда от 4 до 6 человек. Пятый и шестой участники — запасные, их можно не заполнять.</p>
 
-                <p>
-                    ТГ капитана:<br>
-                    <input type="text" name="tg_cap" required>
-                </p>
+                <form id="teamForm" novalidate>
+                    <p>
+                        Название команды:<br>
+                        <input type="text" name="team_name" required maxlength="60" autocomplete="organization" placeholder="Например, Ласточки">
+                    </p>
 
-                <p>
-                    Кликабельная ссылка на вк капитана:<br>
-                    <input type="text" name="vk_cap" required>
-                </p>
+                    <p>
+                        ФИО Капитана:<br>
+                        <input type="text" name="player_1" required maxlength="80" autocomplete="name" placeholder="Иванов Иван Иванович">
+                    </p>
 
-                <p>
-                    ФИО второго участника:<br>
-                    <input type="text" name="player_2" required>
-                </p>
+                    <p>
+                        Учебная группа капитана:<br>
+                        <input type="text" name="group_1" required maxlength="30" placeholder="БПМ-231">
+                    </p>
 
-                <p>
-                    Учебная группа второго участника:<br>
-                    <input type="text" name="group_2" required>
-                </p>
+                    <p>
+                        ТГ капитана:<br>
+                        <input type="text" name="tg_cap" required maxlength="64" placeholder="@username или t.me/username">
+                    </p>
 
-                <p>
-                    ФИО третьего участника:<br>
-                    <input type="text" name="player_3" required>
-                </p>
+                    <p>
+                        Кликабельная ссылка на вк капитана:<br>
+                        <input type="text" name="vk_cap" required maxlength="200" inputmode="url" placeholder="https://vk.com/id123">
+                    </p>
 
-                <p>
-                    Учебная группа третьего участника:<br>
-                    <input type="text" name="group_3" required>
-                </p>
+                    <p>
+                        ФИО второго участника:<br>
+                        <input type="text" name="player_2" required maxlength="80" placeholder="Петров Пётр Петрович">
+                    </p>
 
-                <p>
-                    ФИО четвертого участника:<br>
-                    <input type="text" name="player_4" required>
-                </p>
+                    <p>
+                        Учебная группа второго участника:<br>
+                        <input type="text" name="group_2" required maxlength="30" placeholder="БПМ-232">
+                    </p>
 
-                <p>
-                    Учебная группа четвертого участника:<br>
-                    <input type="text" name="group_4" required>
-                </p>
+                    <p>
+                        ФИО третьего участника:<br>
+                        <input type="text" name="player_3" required maxlength="80" placeholder="Сидоров Сидор Сидорович">
+                    </p>
 
-                <p>
-                    ФИО пятого участника:<br>
-                    <input type="text" name="player_5">
-                </p>
+                    <p>
+                        Учебная группа третьего участника:<br>
+                        <input type="text" name="group_3" required maxlength="30" placeholder="БПМ-233">
+                    </p>
 
-                <p>
-                    Учебная группа пятого участника:<br>
-                    <input type="text" name="group_5">
-                </p>
+                    <p>
+                        ФИО четвертого участника:<br>
+                        <input type="text" name="player_4" required maxlength="80" placeholder="Алексеев Алексей Алексеевич">
+                    </p>
 
-                <p>
-                    ФИО шестого участника:<br>
-                    <input type="text" name="player_6">
-                </p>
+                    <p>
+                        Учебная группа четвертого участника:<br>
+                        <input type="text" name="group_4" required maxlength="30" placeholder="БПМ-234">
+                    </p>
 
-                <p>
-                    Учебная группа шестого участника:<br>
-                    <input type="text" name="group_6">
-                </p>
+                    <p>
+                        ФИО пятого участника:<br>
+                        <input type="text" name="player_5" maxlength="80" placeholder="Запасной — по желанию">
+                    </p>
 
-                <p>
-                    <button type="submit" class="btn-submit">Отправить заявку</button>
-                </p>
-            </form>
+                    <p>
+                        Учебная группа пятого участника:<br>
+                        <input type="text" name="group_5" maxlength="30" placeholder="Если указан пятый участник">
+                    </p>
 
-        </section>
+                    <p>
+                        ФИО шестого участника:<br>
+                        <input type="text" name="player_6" maxlength="80" placeholder="Запасной — по желанию">
+                    </p>
+
+                    <p>
+                        Учебная группа шестого участника:<br>
+                        <input type="text" name="group_6" maxlength="30" placeholder="Если указан шестой участник">
+                    </p>
+
+                    <p class="form-alert" id="formAlert" role="alert" hidden></p>
+
+                    <p class="form-actions">
+                        <button type="submit" class="btn-submit" id="submitBtn">
+                            <span class="spinner" aria-hidden="true"></span>
+                            <span id="submitLabel">Отправить заявку</span>
+                        </button>
+                        <button type="button" class="btn-retry" id="clearBtn">Очистить</button>
+                    </p>
+
+                    <p class="form-fineprint">Логин и пароль придут капитану в Telegram или VK после проверки заявки.</p>
+                </form>
+
+                <div id="successBox" hidden>
+                    <div class="success-stamp" aria-hidden="true">
+                        <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+                            <path d="M6 18l8 8L28 8" stroke="#201933" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <h3 class="success-title" id="successTitle" tabindex="-1">Заявка отправлена</h3>
+                    <p class="success-text" id="successText"></p>
+
+                    <div class="team-info" id="successInfo"></div>
+
+                    <div class="success-actions" style="margin-top: 22px;">
+                        <button type="button" class="btn-submit" id="againBtn">Отправить ещё одну</button>
+                        <a class="btn-retry" href="/">На главную</a>
+                    </div>
+                </div>
+
+            </section>
+        </main>
     </div>
 
     <script>
         const form = document.getElementById("teamForm");
+        const formNote = document.getElementById("formNote");
+        const alertBox = document.getElementById("formAlert");
+        const submitBtn = document.getElementById("submitBtn");
+        const submitLabel = document.getElementById("submitLabel");
+        const clearBtn = document.getElementById("clearBtn");
+        const successBox = document.getElementById("successBox");
+        const successTitle = document.getElementById("successTitle");
+        const successText = document.getElementById("successText");
+        const successInfo = document.getElementById("successInfo");
+        const againBtn = document.getElementById("againBtn");
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-        form.addEventListener("submit", async function (event) {
+        const FIELDS = [
+            "team_name",
+            "player_1", "group_1", "tg_cap", "vk_cap",
+            "player_2", "group_2",
+            "player_3", "group_3",
+            "player_4", "group_4",
+            "player_5", "group_5",
+            "player_6", "group_6"
+        ];
+
+        const REQUIRED = FIELDS.slice(0, 11);
+
+        const LABELS = {
+            team_name: "название команды",
+            player_1: "ФИО капитана",
+            group_1: "группу капитана",
+            tg_cap: "Telegram капитана",
+            vk_cap: "ссылку на VK капитана",
+            player_2: "ФИО второго участника",
+            group_2: "группу второго участника",
+            player_3: "ФИО третьего участника",
+            group_3: "группу третьего участника",
+            player_4: "ФИО четвёртого участника",
+            group_4: "группу четвёртого участника",
+            player_5: "ФИО пятого участника",
+            group_5: "группу пятого участника",
+            player_6: "ФИО шестого участника",
+            group_6: "группу шестого участника"
+        };
+
+        let attempted = false;
+        let sending = false;
+
+        const value = (name) => {
+            const input = form.elements[name];
+            return input ? input.value.trim() : "";
+        };
+
+        const isLink = (v) => /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/[^\s]*)?$/i.test(v);
+
+        const tgName = (v) => v
+            .replace(/^https?:\/\//i, "")
+            .replace(/^(t\.me|telegram\.me)\//i, "")
+            .replace(/^@+/, "")
+            .replace(/\/+$/, "");
+
+        function ensureErrorNode(input) {
+            const block = input.closest("p");
+            let node = block.querySelector(".field-error");
+            if (!node) {
+                node = document.createElement("span");
+                node.className = "field-error";
+                node.hidden = true;
+                block.appendChild(node);
+            }
+            return node;
+        }
+
+        function setError(name, message) {
+            const input = form.elements[name];
+            if (!input) return;
+            const block = input.closest("p");
+            const node = ensureErrorNode(input);
+
+            input.classList.toggle("is-invalid", Boolean(message));
+            block.classList.toggle("is-invalid", Boolean(message));
+
+            if (message) input.setAttribute("aria-invalid", "true");
+            else input.removeAttribute("aria-invalid");
+
+            node.textContent = message || "";
+            node.hidden = !message;
+        }
+
+        function validate(scrollToFirst) {
+            let firstBad = null;
+            let count = 0;
+
+            FIELDS.forEach((name) => {
+                const v = value(name);
+                let message = "";
+
+                if (REQUIRED.includes(name) && !v) {
+                    message = "Заполни: " + LABELS[name];
+                } else if (name === "vk_cap" && v && !isLink(v)) {
+                    message = "Похоже, это не ссылка. Пример: https://vk.com/id123";
+                } else if (name === "tg_cap" && v && !/^[A-Za-z0-9_]{3,}$/.test(tgName(v))) {
+                    message = "Формат: @username или t.me/username";
+                }
+
+                setError(name, message);
+                if (message) {
+                    count += 1;
+                    if (!firstBad) firstBad = form.elements[name];
+                }
+            });
+
+            [5, 6].forEach((n) => {
+                const p = value("player_" + n);
+                const g = value("group_" + n);
+                if (p && !g) {
+                    setError("group_" + n, "Укажи группу запасного");
+                    count += 1;
+                    if (!firstBad) firstBad = form.elements["group_" + n];
+                } else if (g && !p) {
+                    setError("player_" + n, "Укажи ФИО запасного");
+                    count += 1;
+                    if (!firstBad) firstBad = form.elements["player_" + n];
+                }
+            });
+
+            if (count > 0) {
+                alertBox.textContent = count === 1
+                    ? "Проверь одно поле — оно подсвечено."
+                    : "Проверь подсвеченные поля: " + count + ".";
+                alertBox.hidden = false;
+
+                if (scrollToFirst && firstBad) {
+                    firstBad.focus({ preventScroll: true });
+                    firstBad.scrollIntoView({
+                        behavior: reduceMotion.matches ? "auto" : "smooth",
+                        block: "center"
+                    });
+                }
+                return false;
+            }
+
+            alertBox.hidden = true;
+            return true;
+        }
+
+        function infoItem(label, text) {
+            const item = document.createElement("div");
+            item.className = "info-item";
+            const l = document.createElement("div");
+            l.className = "label";
+            l.textContent = label;
+            const v = document.createElement("div");
+            v.className = "value";
+            v.textContent = text || "—";
+            item.append(l, v);
+            return item;
+        }
+
+        function showSuccess(data) {
+            const size = [1, 2, 3, 4, 5, 6].filter((i) => data["player_" + i]).length;
+
+            successText.textContent = "Команда «" + data.team_name + "» · " + size +
+                " чел. Организатор проверит заявку и пришлёт логин с паролем капитану.";
+
+            successInfo.innerHTML = "";
+            successInfo.append(
+                infoItem("Команда", data.team_name),
+                infoItem("Капитан", data.player_1),
+                infoItem("Группа", data.group_1),
+                infoItem("Telegram", data.tg_cap),
+                infoItem("VK", data.vk_cap),
+                infoItem("Состав", size + " человек")
+            );
+
+            form.hidden = true;
+            formNote.hidden = true;
+            successBox.hidden = false;
+
+            window.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
+            successTitle.focus({ preventScroll: true });
+        }
+
+        form.addEventListener("input", () => {
+            if (attempted) validate(false);
+        });
+
+        form.addEventListener("submit", async (event) => {
             event.preventDefault();
+            if (sending) return;
 
-            const button = form.querySelector("button");
-            const oldText = button.textContent;
+            attempted = true;
+            if (!validate(true)) return;
 
-            button.disabled = true;
-            button.textContent = "Отправка...";
+            const data = {};
+            FIELDS.forEach((name) => { data[name] = value(name); });
 
-            const formData = new FormData(form);
-            const data = Object.fromEntries(formData);
+            sending = true;
+            submitBtn.disabled = true;
+            submitBtn.classList.add("is-loading");
+            submitLabel.textContent = "Отправка…";
 
             try {
                 const response = await fetch("/api/teams", {
                     method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
+                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(data)
                 });
 
-                const result = await response.json();
+                const result = await response.json().catch(() => ({}));
 
-                if (result.ok) {
-                    alert("Заявка сохранена в базу данных");
-                    form.reset();
-                } else {
-                    alert(result.error || "Ошибка при сохранении");
+                if (!response.ok || !result.ok) {
+                    throw new Error(result.error || "Не удалось сохранить заявку");
                 }
 
+                form.reset();
+                attempted = false;
+                FIELDS.forEach((name) => setError(name, ""));
+                showSuccess(data);
             } catch (error) {
-                alert("Ошибка сети. Проверь, запущен ли сервер.");
+                alertBox.textContent = error.name === "TypeError"
+                    ? "Сервер недоступен. Проверь, что он запущен: npm start"
+                    : error.message;
+                alertBox.hidden = false;
+                alertBox.scrollIntoView({
+                    behavior: reduceMotion.matches ? "auto" : "smooth",
+                    block: "center"
+                });
             } finally {
-                button.disabled = false;
-                button.textContent = oldText;
+                sending = false;
+                submitBtn.disabled = false;
+                submitBtn.classList.remove("is-loading");
+                submitLabel.textContent = "Отправить заявку";
             }
+        });
+
+        clearBtn.addEventListener("click", () => {
+            form.reset();
+            attempted = false;
+            FIELDS.forEach((name) => setError(name, ""));
+            alertBox.hidden = true;
+            form.elements.team_name.focus();
+        });
+
+        againBtn.addEventListener("click", () => {
+            successBox.hidden = true;
+            form.hidden = false;
+            formNote.hidden = false;
+            form.reset();
+            attempted = false;
+            FIELDS.forEach((name) => setError(name, ""));
+            alertBox.hidden = true;
+            window.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
+            form.elements.team_name.focus();
         });
     </script>
 

@@ -70,7 +70,7 @@
             </table>
         </div>
 
-        <p><a class="btn-retry" href="/">Вернуться к форме</a></p>
+        <p><a class="btn-retry" href="/registration/">Вернуться к форме</a></p>
     </section>
 </div>
 
@@ -379,7 +379,7 @@
 
     copyBtn.addEventListener("click", async () => {
         const text = "Логин: " + credLogin.textContent + "\nПароль: " + credPassword.textContent +
-            "\nВход: " + location.origin + "/login.html";
+            "\nВход: " + location.origin + "/registration/login.html";
         try {
             await navigator.clipboard.writeText(text);
             copyBtn.textContent = "Скопировано ✓";
