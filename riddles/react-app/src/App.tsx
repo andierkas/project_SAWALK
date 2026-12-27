@@ -14,7 +14,30 @@ const statuses: Record<string, keyof typeof statusInfo> = testStatuses;
 function CategoriesPage() {
     return (
         <main className="riddles-card">
-            <h1>Загадки</h1>
+            <div className="quest-header">
+                <h1>Загадки</h1>
+                <Link
+                className="profile-icon-link"
+                to="/profile"
+                aria-label="Профиль команды"
+                title="Профиль команды"
+                >
+                    <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="24"
+                    height="24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    >
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M4 21a8 8 0 0 1 16 0" />
+                    </svg>
+                </Link>
+            </div>
             <p>Выберите категорию загадок:</p>
 
             <nav aria-label="Категории загадок">
@@ -23,7 +46,7 @@ function CategoriesPage() {
                         <li key={category.id}>
                             <Link
                                 className="category-item"
-                                to={`/categories/${category.id}`}
+                                to={`/quest/categories/${category.id}`}
                             >
                                 <strong>{category.name}</strong>
                                 <span>
@@ -42,7 +65,7 @@ function CategoriesPage() {
                 </ul>
             </nav>
 
-            <Link className="bereal-link" to="/bereal">
+            <Link className="bereal-link" to="/quest/bereal">
             Бирил
             </Link>
         </main>
@@ -57,7 +80,7 @@ function CategoryPage() {
         return (
             <main className="riddles-card">
                 <h1>Категория не найдена</h1>
-                <Link to="/">К категориям</Link>
+                <Link to="/quest">К категориям</Link>
             </main>
         );
     }
@@ -69,7 +92,7 @@ function CategoryPage() {
     return (
         <main className="riddles-card">
 
-            <Link className="back-link" to="/">
+            <Link className="back-link" to="/quest">
                 К категориям
             </Link>
 
@@ -83,7 +106,7 @@ function CategoryPage() {
                         <li key={riddle.id}>
                             <Link
                                 className="riddle-item"
-                                to={`/riddles/${riddle.id}`}
+                                to={`/quest/riddles/${riddle.id}`}
                             >
                                 <strong>{riddle.title}</strong>
                                 <span className={`riddle-status ${status.className}`}>
@@ -95,7 +118,7 @@ function CategoryPage() {
                 })}
             </ul>
 
-            <Link className="bereal-link" to="/bereal">
+            <Link className="bereal-link" to="/quest/bereal">
             Бирил
             </Link>
         </main>
@@ -110,7 +133,7 @@ function RiddlePage() {
         return (
             <main className="riddles-card">
                 <h1>Загадка не найдена</h1>
-                <Link to="/">К категориям</Link>
+                <Link to="/quest">К категориям</Link>
             </main>
         );
     }
@@ -122,7 +145,7 @@ function RiddlePage() {
 
     return (
         <main className="riddles-card">
-            <Link className="back-link" to={`/categories/${riddle.category}`}>
+            <Link className="back-link" to={`/quest/categories/${riddle.category}`}>
                 К списку загадок
             </Link>
 
@@ -167,7 +190,7 @@ function RiddlePage() {
                 <AnswerForm key={riddle.id} photoOnly={photoOnly} />
             )}
 
-            <Link className="bereal-link" to="/bereal">
+            <Link className="bereal-link" to="/quest/bereal">
             Бирил
             </Link>
         </main>
@@ -178,7 +201,7 @@ function NotFoundPage() {
     return (
         <main className="riddles-card">
             <h1>Страница не найдена</h1>
-            <Link to="/">К категориям</Link>
+            <Link to="/quest">К категориям</Link>
         </main>
     );
 }
@@ -186,11 +209,11 @@ function NotFoundPage() {
 function App() {
     return (
         <Routes>
-            <Route path="/" element={<CategoriesPage />} />
-            <Route path="/categories/:categoryId" element={<CategoryPage />} />
-            <Route path="/riddles/:riddleId" element={<RiddlePage />} />
+            <Route index element={<CategoriesPage />} />
+            <Route path="categories/:categoryId" element={<CategoryPage />} />
+            <Route path="riddles/:riddleId" element={<RiddlePage />} />
+            <Route path="bereal" element={<BerealPage />} />
             <Route path="*" element={<NotFoundPage />} />
-            <Route path="/bereal" element={<BerealPage />} />
         </Routes>
     );
 }

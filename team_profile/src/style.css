@@ -770,3 +770,42 @@ body {
   accent-color: var(--lime);
   cursor: pointer;
 }
+
+.quest-layout {
+    display: flex;
+    min-height: 100vh;
+    padding: 40px 20px;
+}
+
+.quest-entry-link {
+  display: block;
+  width: min(100%, 320px);
+  margin: 0 auto;
+  padding: 16px 24px;
+  color: var(--ink);
+  background: var(--lime);
+  border: var(--border);
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+
+.quest-entry-link:hover {
+    background: var(--lime-soft);
+}
+
+@media (max-width: 620px) {
+    .quest-layout {
+        padding: 100px 14px 90px;
+    }
+
+    .quest-layout .riddles-card {
+        padding: 20px 14px;
+    }
+
+    .quest-layout .riddles-card h1 {
+        font-size: 17px;
+    }
+}

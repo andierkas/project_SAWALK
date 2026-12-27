@@ -70,7 +70,7 @@ function BerealPage() {
 
     return (
         <main className="riddles-card">
-            <Link className="back-link" to="/">
+            <Link className="back-link" to="/quest">
                 К категориям загадок
             </Link>
 

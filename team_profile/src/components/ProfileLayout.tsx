@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 export default function ProfileLayout() {
   return (
     <div className="container">
@@ -8,6 +10,12 @@ export default function ProfileLayout() {
         </div>
         <button className="btn-logout" id="logoutBtn">Выйти</button>
       </header>
+
+      <section className="card">
+        <Link className="quest-entry-link" to="/quest">
+          К загадкам
+        </Link>
+      </section>
 
       <section className="card">
         <h2>О команде</h2>
@@ -30,10 +38,6 @@ export default function ProfileLayout() {
       <section className="card">
         <h2>Состав команды</h2>
         <div className="member-list" id="memberList"></div>
-      </section>
-
-      <section className="card">
-        <h2>Ответы на загадки</h2>
       </section>
 
       <dialog id="answerModal" className="answer-modal">
