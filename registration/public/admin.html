@@ -10,7 +10,6 @@
 
 <div class="container">
 
-    <!-- Вход администратора -->
     <section class="card" id="loginCard">
         <h2>Вход администратора</h2>
         <form id="loginForm">
@@ -29,7 +28,6 @@
         </form>
     </section>
 
-    <!-- Панель -->
     <section class="card" id="panelCard" hidden>
         <h2>Заявки команд</h2>
 
@@ -73,7 +71,6 @@
         <section class="results-section" data-results-url="/api/admin/results">
             <h3>Результаты команд</h3>
             <button type="button" class="btn-retry results-refresh">Загрузить результаты</button>
-            <p>— не отправлено · ? ожидает проверки · 0 или 1 — оценка</p>
             <p class="results-message" role="status"></p>
             <div class="results-wrapper" hidden>
                 <table class="results-table">
@@ -82,12 +79,9 @@
                 </table>
             </div>
         </section>
-
-        <p><a class="btn-retry" href="/registration/">Вернуться к форме</a></p>
     </section>
 </div>
 
-<!-- Карточка заявки -->
 <dialog class="answer-modal" id="teamModal">
     <div class="answer-modal__header">
         <h3 id="modalTitle">Команда</h3>

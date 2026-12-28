@@ -19,7 +19,6 @@ const refreshAnswersBtn = document.getElementById("refreshAnswersBtn");
 
 const berealMessage = document.getElementById("berealMessage");
 const startBerealBtn = document.getElementById("startBerealBtn");
-const refreshBerealBtn = document.getElementById("refreshBerealBtn");
 
 const berealReference = document.getElementById("berealReference");
 const referenceFileName = document.getElementById("referenceFileName");
@@ -231,10 +230,6 @@ startBerealBtn.addEventListener("click", async () => {
             void loadBereal();
         }
     }
-});
-
-refreshBerealBtn.addEventListener("click", () => {
-    void loadBereal();
 });
 
 window.setInterval(() => {
