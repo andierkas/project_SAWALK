@@ -2,7 +2,12 @@ const express = require("express");
 const path = require("path");
 const crypto = require("crypto");
 const Database = require("better-sqlite3");
-const config = require("./config");
+const config = { ...require("./config") };
+
+if (process.env.SAWALK_DEMO_ADMIN_LOGIN && process.env.SAWALK_DEMO_ADMIN_PASSWORD) {
+  config.adminLogin = process.env.SAWALK_DEMO_ADMIN_LOGIN;
+  config.adminPassword = process.env.SAWALK_DEMO_ADMIN_PASSWORD;
+}
 
 const router = express.Router();
 const cors = require("cors");

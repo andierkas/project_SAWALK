@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node scripts/start-all.cjs",
-    "server": "node server.js",
+    "server": "node scripts/start-all.cjs --no-build",
     "setup": "node scripts/start-all.cjs --setup-only",
     "build": "npm --prefix team_profile run build",
     "test": "npm test --prefix team_profile && node registration/test-answer-schema.cjs && node registration/test-reviewer-schema.cjs && node --test registration/test-api.cjs"

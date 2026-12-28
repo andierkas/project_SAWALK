@@ -97,14 +97,87 @@ function buildTeamProfile() {
   run(NPM, ["run", "build"], TEAM_PROFILE_DIR);
 }
 
+function prepareDemoAccounts() {
+  const accounts = require(path.join(REGISTRATION_DIR, "demo-accounts.cjs"));
+  const Database = require(path.join(REGISTRATION_DIR, "node_modules", "better-sqlite3"));
+  const crypto = require("crypto");
+
+  if (
+    !accounts.admin?.login ||
+    !accounts.admin?.password ||
+    !Array.isArray(accounts.reviewers) ||
+    accounts.reviewers.length !== 2
+  ) {
+    throw new Error("Проверь registration/demo-accounts.cjs");
+  }
+
+  const logins = accounts.reviewers.map((reviewer) => reviewer.login);
+  if (
+    new Set(logins).size !== 2 ||
+    accounts.reviewers.some((reviewer) =>
+      !/^[a-z0-9_-]{3,40}$/.test(reviewer.login) ||
+      typeof reviewer.password !== "string" ||
+      reviewer.password.length < 12
+    )
+  ) {
+    throw new Error("Проверь логины и пароли демо-проверяющих");
+  }
+
+  const dbPath = process.env.DB_PATH
+    ? path.resolve(REGISTRATION_DIR, process.env.DB_PATH)
+    : path.join(REGISTRATION_DIR, "teams.db");
+  const db = new Database(dbPath);
+
+  try {
+    db.exec(fs.readFileSync(path.join(REGISTRATION_DIR, "reviewer-schema.sql"), "utf8"));
+    const find = db.prepare("SELECT password_hash FROM reviewers WHERE login = ?");
+    const save = db.prepare(`
+      INSERT INTO reviewers (login, password_hash) VALUES (?, ?)
+      ON CONFLICT(login) DO UPDATE SET password_hash = excluded.password_hash
+    `);
+
+    db.transaction(() => {
+      for (const reviewer of accounts.reviewers) {
+        const existing = find.get(reviewer.login);
+        let matches = false;
+
+        if (existing) {
+          const [salt, hash] = existing.password_hash.split(":");
+          if (salt && hash) {
+            const expected = Buffer.from(hash, "hex");
+            const actual = crypto.scryptSync(reviewer.password, salt, 64);
+            matches = expected.length === actual.length &&
+              crypto.timingSafeEqual(expected, actual);
+          }
+        }
+
+        if (!matches) {
+          const salt = crypto.randomBytes(16).toString("hex");
+          const hash = crypto.scryptSync(reviewer.password, salt, 64).toString("hex");
+          save.run(reviewer.login, `${salt}:${hash}`);
+        }
+      }
+    })();
+  } finally {
+    db.close();
+  }
+
+  return accounts;
+}
+
 function startServer() {
   const port = process.env.PORT || 3000;
+  const demo = prepareDemoAccounts();
   log(`Запускаю сервер на http://localhost:${port} (Ctrl+C — остановить)`);
 
   const child = spawn(process.execPath, ["server.js"], {
     cwd: ROOT,
     stdio: "inherit",
-    env: process.env
+    env: {
+      ...process.env,
+      SAWALK_DEMO_ADMIN_LOGIN: demo.admin.login,
+      SAWALK_DEMO_ADMIN_PASSWORD: demo.admin.password
+    }
   });
 
   child.on("error", (error) => {
