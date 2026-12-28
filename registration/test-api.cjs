@@ -164,6 +164,59 @@ if (process.env.SAWALK_TEST_CHILD === "1") {
                 }
             );
             assert.equal(foreignScore.status, 404);
+            function photoForm() {
+                const form = new FormData();
+                form.set("photo", new Blob([png], { type: "image/png" }), "test.png");
+                return form;
+            }
+
+            function startBereal() {
+                return fetch(`${base}/api/reviewer/bereal/start`, {
+                    method: "POST",
+                    headers: { Cookie: reviewerCookie },
+                    body: photoForm()
+                });
+            }
+
+            function sendBereal(cookie, eventId) {
+                return fetch(`${base}/api/bereal/${eventId}/answer`, {
+                    method: "POST",
+                    headers: { Cookie: cookie },
+                    body: photoForm()
+                });
+            }
+
+            const starts = await Promise.all([startBereal(), startBereal()]);
+            assert.deepEqual(starts.map((response) => response.status).sort(), [201, 409]);
+
+            const started = starts.find((response) => response.status === 201);
+            const event = (await started.json()).event;
+            assert.equal(event.id, 1);
+            assert.equal(fs.readdirSync(path.join(tempDir, "uploads")).length, 3);
+
+            assert.equal((await sendBereal(teamCookie, event.id)).status, 201);
+
+            const repeat = await sendBereal(teamCookie, event.id);
+            assert.equal(repeat.status, 409);
+            assert.match((await repeat.json()).error, /уже отправила/);
+            assert.equal(fs.readdirSync(path.join(tempDir, "uploads")).length, 4);
+
+            const Database = require("better-sqlite3");
+            const testDb = new Database(path.join(tempDir, "test.db"));
+
+            try {
+                const now = Date.now();
+                testDb.prepare(
+                    "UPDATE bereal_events SET started_at = ?, ends_at = ? WHERE id = ?"
+                ).run(now - 2000, now - 1000, event.id);
+            } finally {
+                testDb.close();
+            }
+
+            const expired = await sendBereal(secondTeamCookie, event.id);
+            assert.equal(expired.status, 409);
+            assert.match((await expired.json()).error, /время отправки закончилось/);
+            assert.equal(fs.readdirSync(path.join(tempDir, "uploads")).length, 4);
         } finally {
             if (child && child.exitCode === null) {
                 await new Promise((resolve) => {
