@@ -8,7 +8,8 @@
     "start": "node scripts/start-all.cjs",
     "server": "node server.js",
     "setup": "node scripts/start-all.cjs --setup-only",
-    "build": "npm --prefix team_profile run build"
+    "build": "npm --prefix team_profile run build",
+    "test": "npm test --prefix team_profile && node registration/test-answer-schema.cjs && node registration/test-reviewer-schema.cjs && node --test registration/test-api.cjs"
   },
   "dependencies": {
     "better-sqlite3": "^12.2.0",
